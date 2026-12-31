@@ -18,7 +18,7 @@
         <intent android:targetPackage="slim.box.tv.project"
             android:targetClass="slim.box.tv.version.MainActivity" />
     </Preference>
-    <Preference android:title="Порт Rombica SmartBox A2" android:summary="Версия и список изменений" android:key="rombica_port">
+    <Preference android:title="Порт Rombica A1/A2" android:summary="Версия и список изменений" android:key="rombica_port">
         <intent android:action="ru.rombica.indicator.PORT_INFO" />
     </Preference>
     <Preference android:title="@com.android.tv.settings:string/sbxtv_donat">

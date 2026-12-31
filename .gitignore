@@ -1,5 +1,5 @@
-# Published: the sources of the port (github.com/dolbaras/rombica-smartbox-a2-port).
-# Firmware images go to the releases of github.com/dolbaras/rombica-smartbox-a2-roms.
+# Published: the sources of the port (github.com/dolbaras/rombica-smartbox-a1-a2-port).
+# Firmware images go to the releases of github.com/dolbaras/rombica-smartbox-a1-a2-roms.
 # Everything else in this folder (firmware inputs, backups, Armbian images, notes) stays local.
 /*
 !/.gitignore

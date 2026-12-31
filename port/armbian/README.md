@@ -7,7 +7,7 @@ Android, с картой — показывает меню «Android | Armbian»
 
 ## Готовые образы
 
-Собранные образы — в [Releases](https://github.com/dolbaras/rombica-smartbox-a2-roms/releases) репозитория rombica-smartbox-a2-roms (`.img.xz`;
+Собранные образы — в [Releases](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases) репозитория rombica-smartbox-a1-a2-roms (`.img.xz`;
 `write_image.sh` пишет их без распаковки). Там пока образы v1.2: образ v1.3 из этой папки (драйвер индикатора,
 NetworkManager вместо `wifi-watchdog`, MPLL от загрузчика вместо `s905l2-mpll-load`, родной режим
 монитора) на приставке ещё не проверен — см. «Не сделано». `build_image.sh` собирает из образа ophub два образа с уже применёнными

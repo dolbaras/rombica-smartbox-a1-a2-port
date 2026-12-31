@@ -1,10 +1,35 @@
-Rombica SmartBox A2 (Amlogic S905L2 / GXLX, board p271, 1 GB LPDDR3) - Android 9 port
-====================================================================================
+Rombica SmartBox A1 and A2 (board S905X_EMCP_V12, 1 GB LPDDR3) - Android 9 port
+===============================================================================
 
+Images:   rombica_a1_a2_s905x_android9_*  - Rombica A1 and A2 with Amlogic S905X (NOT TESTED)
+          rombica_a2_s905l2_android9_*    - Rombica A2 with Amlogic S905L2 (the tested box)
 Base:     SlimBOX 9.20 for S905X, ATV or AOSP (s905x_wifi_ap6212_*_9_20) - Android userspace
-Kernel:   own build, Amlogic Android P 4.9.113 (Khadas tree) + Rombica A2 patches
+Kernel:   own build, Amlogic Android P 4.9.113 (Khadas tree) + Rombica patches
 Authors:  Dolbaras, with Claude (Anthropic)
 Sources, tools and full write-up: project README (port/ directory of the project)
+
+v1.5 (2026-12-31)
+-----------------
+ * Rombica A1. The S905X images (rombica_a1_a2_s905x_android9_*) are now for the Rombica A1 too.
+   An A1 owner reported that with v1.4 Wi-Fi (SV6051P) and the stock remote did not work; the
+   driver and the remote table are added. NOT TESTED ON HARDWARE: the author has neither an A1 nor
+   its stock firmware.
+ * New file names: rombica_a2_vpm0822_* -> rombica_a1_a2_s905x_*, rombica_a2_* ->
+   rombica_a2_s905l2_*.
+ * Wi-Fi: 19 drivers instead of one (AP6181), in every image. Broadcom (dhd); SSV6051P, SSV6x5x;
+   Realtek 8188EU, 8188FU, 8189ES, 8189FTV, 8723BS, 8723BU, 8723DS, 8723DU, 8821CS, 8821CU,
+   8822BS, 8822BU, 8822CS; MediaTek MT7601 (USB), MT7668 (SDIO); ATBM602x (USB). All built from
+   source for our kernel; SlimBOX's Wi-Fi HAL picks and loads the module by the chip's id. No
+   Bluetooth. Only the AP6181 is tested on a box.
+ * Remotes: 23 custom codes instead of 6, in every image. The table of a code is merged from the
+   Rombica A1 and A2 remotes, SlimBOX, the device tree and the CoreELEC collection (CC0); the keys
+   of the Rombica and SlimBOX remotes are unchanged, the others only add free scancodes. The one
+   conflict: scancode 0x48 of the A1 and the "A95X" remote is the A1 mouse key in the S905X images
+   and A95X "down" in the S905L2 ones.
+ * Your own remote: the table /data/vendor/remote/user.tab (remotecfg format) is loaded after the
+   built-in ones and replaces the table with the same custom_code. 76 single tables are in
+   /vendor/etc/rombica_port/remotes/. See INSTALL.txt. Not tested on a box.
+ * Bootloader, kernel and device tree are the same as in v1.4.
 
 v1.4 (2026-12-17)
 -----------------

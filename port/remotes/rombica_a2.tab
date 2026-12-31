@@ -1,5 +1,6 @@
 # Rombica SmartBox A2 remote (cyxtech cs918, NEC customcode 0x4040) with mouse mode.
-# Loaded by the SlimBOX "remotecfg6" service (init.amlogic.board.rc). The key map is the one from
+# Part of the built-in table of code 0x4040 (vendor/make_remotes.py), which the SlimBOX service
+# "remotecfg6" loads. The key map is the one from
 # the stock DTB (custom_maps/cyxtech-remote-cs918); the Khadas kernel reads mouse-mode fields from
 # the DTB only for "khadas-ir", so they are given here.
 # fn_key_scancode: the mouse key (0x44) toggles mouse mode; in mouse mode the arrows move the

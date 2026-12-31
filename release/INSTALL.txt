@@ -1,33 +1,37 @@
-Rombica SmartBox A2 (шасси VPN0123 и VPM0822) — Android 9, порт v1.4, и Armbian на microSD
-=====================================================================================
+Rombica SmartBox A1 и A2 — Android 9, порт v1.5, и Armbian на microSD (Armbian — только A2)
+===========================================================================================
 
-Скачать: https://github.com/dolbaras/rombica-smartbox-a2-roms/releases
-Исходники и установщик для Linux: https://github.com/dolbaras/rombica-smartbox-a2-port
+Скачать: https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases
+Исходники и установщик для Linux: https://github.com/dolbaras/rombica-smartbox-a1-a2-port
+
+Какой образ нужен (Amlogic на приставке, номер шасси — на наклейке снизу)
+  Rombica A1 (S905X)                       rombica_a1_a2_s905x_android9_*     НЕ ПРОВЕРЕНО
+  Rombica A2, шасси VPM0822 (S905X)        rombica_a1_a2_s905x_android9_*     НЕ ПРОВЕРЕНО
+  Rombica A2, шасси VPN0123 (S905L2)       rombica_a2_s905l2_android9_*       проверено
 
 Файлы
-  rombica_a2_android9_atv_v1.4.zip   Android 9 на базе SlimBOX 9.20 ATV (интерфейс Android TV)
-  rombica_a2_android9_aosp_v1.4.zip  Android 9 на базе SlimBOX 9.20 AOSP (обычный лаунчер)
-                                     Для шасси VPN0123 (S905L2). В zip — образ .img в формате
-                                     Amlogic USB Burning Tool. Ставить одну из прошивок.
-  rombica_a2_vpm0822_android9_atv_v1.4.zip, ..._aosp_v1.4.zip
-                                     То же для шасси VPM0822 (S905X). НЕ ПРОВЕРЕНО НА ЖЕЛЕЗЕ.
-  rombica_a2_bootloader_v1.3.img     только загрузчик VPN0123 (уже входит в прошивки)
-  Armbian_…_server.img.xz            Armbian для microSD: только консоль (образ v1.2)
-  Armbian_…_desktop.img.xz           Armbian для microSD: рабочий стол Xfce (образ v1.2)
+  rombica_a1_a2_s905x_android9_atv_v1.5.zip, ..._aosp_v1.5.zip
+  rombica_a2_s905l2_android9_atv_v1.5.zip, ..._aosp_v1.5.zip
+                                     atv — Android 9 на базе SlimBOX 9.20 ATV (интерфейс Android TV),
+                                     aosp — SlimBOX 9.20 AOSP (обычный лаунчер). В zip — образ .img
+                                     в формате Amlogic USB Burning Tool. Ставить одну из прошивок.
+  rombica_a1_a2_s905x_bootloader_v1.4.img, rombica_a2_s905l2_bootloader_v1.3.img
+                                     только загрузчики (уже входят в прошивки)
+  Armbian_…_server.img.xz            Armbian для microSD, A2 S905L2: только консоль (образ v1.2)
+  Armbian_…_desktop.img.xz           то же с рабочим столом Xfce (образ v1.2)
   rustdesk-1.5.5-a2hw-armeabi-v7a.apk
                                      RustDesk с аппаратным декодированием (отдельно от прошивки)
   CHANGELOG.txt, CHANGELOG.ru.txt    что вошло в версию (на приставке: Настройки → Проект slimBOXtv →
-                                     «Порт Rombica SmartBox A2»)
+                                     «Порт Rombica A1/A2»)
   SHA256SUMS                         контрольные суммы скачанных файлов и образов .img из zip:
                                        sha256sum -c --ignore-missing SHA256SUMS
 
 ВНИМАНИЕ
   * Установка Android стирает всю память приставки (кроме заводских ключей: MAC и т.п. сохраняются).
-  * Образ — строго для своей ревизии платы S905X_EMCP_V12. Номер шасси — на наклейке снизу:
-    VPN0123 (Amlogic S905L2) — rombica_a2_android9_*; VPM0822 (Amlogic S905X) —
-    rombica_a2_vpm0822_android9_*. Образ чужой ревизии не запустится.
-  * Образы VPM0822 не проверены (у автора такой приставки нет): снимите полный бэкап eMMC
-    и, если есть возможность, подключите UART (README, раздел «Разработка и отладка»).
+  * Образ — строго для своего чипа. Образ чужой ревизии не подходит: другие номера выводов
+    индикатора и Wi-Fi.
+  * Образы S905X не проверены (у автора такой приставки нет): снимите полный бэкап eMMC и, если
+    есть возможность, подключите UART (README, раздел «Разработка и отладка»).
   * Сделайте бэкап, если нужна возможность вернуться на заводскую прошивку (README, раздел
     «Откат на родную прошивку»).
 
@@ -40,12 +44,13 @@ Android
 
 Способ 1: Linux (проверен)
   1. Скачайте установщик и распакуйте прошивку (нужны python3, libusb-0.1 — пакет libusb-0.1-4):
-        git clone https://github.com/dolbaras/rombica-smartbox-a2-port
-        cd rombica-smartbox-a2-port/port
-        unzip <папка загрузок>/rombica_a2_android9_atv_v1.4.zip
+        git clone https://github.com/dolbaras/rombica-smartbox-a1-a2-port
+        cd rombica-smartbox-a1-a2-port/port
+        unzip <папка загрузок>/rombica_a2_s905l2_android9_atv_v1.5.zip
+     (для S905X — rombica_a1_a2_s905x_android9_…)
   2. Запустите:
-        tools/install_firmware.sh rombica_a2_android9_atv_v1.4.img
-     (или rombica_a2_android9_aosp_v1.4.img). Скрипт ждёт приставку до 5 минут. Если он
+        tools/install_firmware.sh rombica_a2_s905l2_android9_atv_v1.5.img
+     (или rombica_a2_s905l2_android9_aosp_v1.5.img). Скрипт ждёт приставку до 5 минут. Если он
      пишет, что нет доступа к USB, добавьте правило udev для 1b8e:c003 или запустите через sudo.
   3. Выдерните питание приставки, зажмите reset в гнезде AV, вставьте питание и держите
      кнопку ещё 5–8 секунд.
@@ -60,14 +65,24 @@ Android
 
 Обновление с v1.0–v1.2 и переход ATV <-> AOSP
   Только полной установкой (стирает данные): у ATV и AOSP разные system; у v1.3 новые
-  загрузчик, ядро, vendor, system и product, v1.4 меняет system (adb) и vendor.
+  загрузчик, ядро, vendor, system и product, v1.4 меняет system (adb) и vendor, v1.5 — system (названия) и
+  vendor (Wi-Fi, пульты).
 
 После установки
   * adb: по сети, порт 5555 (adb connect <IP приставки>:5555). С v1.4 при первом подключении
     компьютера на экране появляется окно «Отладка по USB»: подтвердите его пультом («Всегда
     разрешать» запоминает компьютер). После этого adb root работает.
   * Настройки → Индикатор: роль для каждого цвета светодиода.
-  * Настройки → Проект slimBOXtv → «Порт Rombica SmartBox A2»: версия и список изменений.
+  * Свой пульт (с v1.5): таблицу в формате remotecfg положить в /data/vendor/remote/user.tab и
+    перезагрузить приставку:
+      adb -s <IP>:5555 root
+      adb -s <IP>:5555 push my.tab /data/vendor/remote/user.tab
+      adb -s <IP>:5555 reboot
+    Готовые таблицы: /vendor/etc/rombica_port/remotes/ на приставке. Таблица с тем же custom_code
+    заменяет встроенную.
+  * Настройки → Проект slimBOXtv → «Порт Rombica A1/A2»: версия и список изменений.
+  * Wi-Fi: драйверы 19 чипов, нужный выбирается сам (на приставке проверен только AP6181).
+  * Пульты: прошивка знает 23 кода пультов (A1, A2, SlimBOX и коллекция CoreELEC).
   * Пульт: кнопка «мышь» включает режим мыши (стрелки — курсор, OK — нажатие).
   * Настройки → Настройки slimBOXtv → «Мышь и клавиатура» → «Режим удалённого рабочего стола»
     (для RustDesk, RuDesktop; применяется сразу): правая кнопка мыши — правый клик, а Win,
@@ -90,7 +105,7 @@ RustDesk с аппаратным декодированием (apps/)
   Наша сборка 1.5.5 декодирует H.264/H.265 аппаратно и выводит кадр прямо на экран (30 кадров/с).
   Она подписана ключом порта, поэтому поверх официальной не ставится. Перенос с сохранением ID,
   пароля и адресной книги (adb, root есть в прошивке):
-        ADB_SERIAL=<IP приставки>:5555 port/apps/rustdesk/install_on_box.sh     (из репозитория rombica-smartbox-a2-port;
+        ADB_SERIAL=<IP приставки>:5555 port/apps/rustdesk/install_on_box.sh     (из репозитория rombica-smartbox-a1-a2-port;
         ADB_SERIAL нужен, чтобы скрипт не тронул другое устройство, подключённое к ПК)
   Сборка сама не ищет обновления — не ставьте официальное обновление поверх, правки пропадут.
   Обновление с нашей сборки 1.4.9 (тот же пакет и подпись): adb install -r rustdesk-1.5.5-a2hw-armeabi-v7a.apk —
@@ -103,7 +118,7 @@ Armbian на microSD (Android при этом остаётся на eMMC)
      Armbian пишет на карту постоянно, дешёвые карты изнашиваются за недели.
   2. Распакуйте и запишите (в Linux, /dev/sdX — карта, проверьте lsblk!):
         xz -d Armbian_…_desktop.img.xz
-        sudo port/sdcard/write_image.sh /dev/sdX Armbian_…_desktop.img   (rombica-smartbox-a2-port)
+        sudo port/sdcard/write_image.sh /dev/sdX Armbian_…_desktop.img   (rombica-smartbox-a1-a2-port)
      Скрипт после записи сверяет образ чтением. Подойдёт и balenaEtcher / Rufus.
   3. Вставьте карту в выключенную приставку и включите. Загрузчик v1.2 и новее (прошивки
      Android v1.2, v1.3) показывает меню «Android | Armbian» и 10 секунд ждёт пульт:

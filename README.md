@@ -1,22 +1,30 @@
-# Rombica SmartBox A2 (Amlogic S905L2) — Android 9
+# Rombica SmartBox A1 и A2 — Android 9
 
-**Русский · [English](#english)** · Готовые прошивки / Firmware: [rombica-smartbox-a2-roms](https://github.com/dolbaras/rombica-smartbox-a2-roms)
+**Русский · [English](#english)** · Готовые прошивки / Firmware: [rombica-smartbox-a1-a2-roms](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms)
 
-Порт **Android 9 (SlimBOX 9.20)** на приставку Rombica SmartBox A2 с SoC **Amlogic S905L2
-(GXLX)** и памятью LPDDR3 в eMCP. Загрузчик (U-Boot), ядро Linux 4.9 с модулями и приложения
+Порт **Android 9 (SlimBOX 9.20)** на приставки Rombica SmartBox **A1** и **A2** (плата
+`S905X_EMCP_V12`, LPDDR3 в eMCP). Есть два набора образов:
+
+| Приставка | SoC | Образы | Состояние |
+|---|---|---|---|
+| Rombica A1 | Amlogic S905X | `rombica_a1_a2_s905x_android9_*` | **не проверено** |
+| Rombica A2, шасси VPM0822 | Amlogic S905X | `rombica_a1_a2_s905x_android9_*` | **не проверено** |
+| Rombica A2, шасси VPN0123 | Amlogic S905L2 (GXLX) | `rombica_a2_s905l2_android9_*` | проверено на приставке автора |
+
+Загрузчик (U-Boot), ядро Linux 4.9 с модулями и приложения
 собраны из исходников. Закрытые бинарники SlimBOX и Amlogic не подменяются, но в части из них
 исправлены отдельные байты или добавлен свой код — таблица частот CPU в BL30, библиотека ввода,
 компоновщик экрана, systemcontrol, Settings и TvSettings (разделы 3 и 5). Каждую такую правку
 делает скрипт при сборке, сверяя исходный файл и окружение правки.
 
-Авторы: **Dolbaras**, при участии Claude (Anthropic). Версия **v1.4** (17.12.2026).
+Авторы: **Dolbaras**, при участии Claude (Anthropic). Версия **v1.5** (31.12.2026).
 
 Две сборки из одного порта: **ATV** (SlimBOX 9.20 ATV, интерфейс Android TV) и **AOSP**
 (SlimBOX 9.20 AOSP, обычный лаунчер). Загрузчик, ядро, драйверы и правки vendor у них общие.
 Есть и Armbian на microSD с меню выбора системы при включении — [`port/armbian`](port/armbian/README.md).
 
 - Готовые прошивки (Android ATV и AOSP, образы Armbian для microSD, RustDesk) — во вкладке
-  Releases репозитория [rombica-smartbox-a2-roms](https://github.com/dolbaras/rombica-smartbox-a2-roms/releases);
+  Releases репозитория [rombica-smartbox-a1-a2-roms](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases);
   инструкция по установке — [`release/INSTALL.txt`](release/INSTALL.txt).
 - Что вошло в версию — [`release/CHANGELOG.ru.txt`](release/CHANGELOG.ru.txt)
   ([English](release/CHANGELOG.txt)).
@@ -27,7 +35,7 @@
 
 ## 1. Что работает
 
-Проверено на приставке после чистой установки:
+Проверено на приставке Rombica A2 S905L2 после чистой установки:
 
 | | |
 |---|---|
@@ -38,7 +46,7 @@
 | Звук | HDMI, частота точная (48 000 Гц по замеру); аналоговый выход не проверялся |
 | Графика | Mali-450 MP2, до 744 МГц, OpenGL ES 2.0 (с v1.3 так и заявлено; SlimBOX заявлял 3.2) |
 | CPU | 4 ядра, до 1,512 ГГц (с v1.2: в таблице частот родного BL30 ступень 667 МГц заменена эталонной ступенью Amlogic 1512 МГц / 1140 мВ — `port/bootloader/bl30_dvfs.py`; родная таблица останавливалась на 1,2 ГГц) |
-| Сеть | Ethernet 100 Мбит; Wi-Fi AP6181, до ~26 Мбит/с (выключение/включение в настройках работает с v1.1) |
+| Сеть | Ethernet 100 Мбит; Wi-Fi AP6181, до ~26 Мбит/с (выключение/включение в настройках работает с v1.1); с v1.5 есть драйверы ещё 18 чипов (не проверены, раздел 5) |
 | microSD | в U-Boot и в Android, режим high speed (~20 МБ/с) |
 | Пульт | родной (NEC 0x4040); кнопка питания; сон и пробуждение; режим мыши (кнопка «мышь», с v1.1) |
 | Мышь, клавиатура | USB; курсор (в том числе крупный и текстовый) отображается верно; режим удалённого рабочего стола для RustDesk/RuDesktop (правый клик, Win, Alt+Tab), с v1.2 |
@@ -55,6 +63,10 @@ v1.4 через `install_firmware.sh`, сборка ATV и образы VPM0822 
 загрузчик и дерево устройств VPN0123 в v1.4 побайтно те же, что в v1.3 (проверено сравнением
 разделов пересобранного образа с релизом v1.3).
 
+v1.5 добавляет поддержку Rombica A1, драйверы Wi-Fi ещё 18 чипов, таблицы пультов на 23 кода и
+свою таблицу пульта (разделы 5 и 7). Образы проверены только как файлы, ни на одну приставку v1.5
+не ставилась.
+
 ---
 
 ## 2. Установка
@@ -62,9 +74,9 @@ v1.4 через `install_firmware.sh`, сборка ATV и образы VPM0822 
 Подробно — [`release/INSTALL.txt`](release/INSTALL.txt). Коротко (Linux):
 
 ```bash
-git clone https://github.com/dolbaras/rombica-smartbox-a2-port && cd rombica-smartbox-a2-port/port
-unzip ~/Загрузки/rombica_a2_android9_atv_v1.4.zip    # из Releases; или ..._aosp_v1.4.zip
-tools/install_firmware.sh rombica_a2_android9_atv_v1.4.img
+git clone https://github.com/dolbaras/rombica-smartbox-a1-a2-port && cd rombica-smartbox-a1-a2-port/port
+unzip ~/Загрузки/rombica_a2_s905l2_android9_atv_v1.5.zip    # из Releases; или ..._aosp_v1.5.zip
+tools/install_firmware.sh rombica_a2_s905l2_android9_atv_v1.5.img
 # выдернуть питание, зажать reset в гнезде AV, вставить питание, держать 5–8 с
 ```
 
@@ -79,9 +91,9 @@ tools/install_firmware.sh rombica_a2_android9_atv_v1.4.img
 Если на приставке нет рабочего загрузчика (USB BootROM, `lsusb`: `1b8e:c003 GX-CHIP`), скрипт сам
 загружает загрузчик из образа в ОЗУ и продолжает. Заводские ключи (MAC и т.п.) сохраняются.
 
-Образы `rombica_a2_android9_*` — для платы **S905X_EMCP_V12 / шасси VPN0123** (S905L2, проверены);
-образы `rombica_a2_vpm0822_android9_*` — для старого шасси **VPM0822** (S905X, **не проверены на
-железе**). Ставьте образ своей ревизии (см. раздел 7).
+Образы `rombica_a2_s905l2_android9_*` — для платы **S905X_EMCP_V12 / шасси VPN0123** (S905L2, проверены);
+образы `rombica_a1_a2_s905x_android9_*` — для Rombica **A1** и для A2 старого шасси **VPM0822**
+(S905X, **не проверены на железе**). Ставьте образ своей ревизии (см. раздел 7).
 
 ---
 
@@ -221,7 +233,17 @@ S905L2) запускается с microSD через наш U-Boot, Android на
   (работу выполняет следующий за ней `BOOT_COMPLETED`; `port/system/make_autostart_locked_boot.py`).
 
 - **Модули и микрокод видео** из нашей сборки. Каталог `/vendor/lib/modules` заменён целиком:
-  драйверы Wi-Fi от других приставок из SlimBOX убраны.
+  драйверы SlimBOX (собранные под его ядро) убраны.
+- **Wi-Fi других приставок (с v1.5):** `kernel/build_kernel.sh` собирает из исходников Khadas
+  (закреплённые коммиты) под наше ядро: `ssv6051`, `ssv6x5x`, `8188eu`, `8188fu`, `8189es`,
+  `8189fs`, `8723bs`, `8723bu`, `8723ds`, `8723du`, `8821cs`, `8821cu`, `8822bs`, `8822bu`,
+  `8822cs`, `mt7601usta`, `wlan_mt76x8_sdio` (MT7668), `atbm602x_usb`. Вместе с `dhd` (Broadcom) —
+  19 драйверов; загружает нужный тот же HAL SlimBOX по SDIO/USB id. Конфиги и прошивки берутся из
+  SlimBOX (для SV6051P, SSV6x5x, MT7668 и ATBM прошивки побайтно совпадают с исходниками
+  драйверов). На железе проверен только AP6181.
+  Не вошли: Qualcomm (QCA6174, QCA9377, QCA9379: нужна подсистема CNSS в ядре), Realtek 8192ES,
+  8192EU, 8812AU, 8821AU (исходники не собираются под это ядро), MediaTek MT7603 (своя система
+  сборки). Bluetooth не поддерживается ни на одном чипе.
 - **Wi-Fi AP6181:** путь к прошивке `/vendor/etc/wifi/40181`. Драйвер `dhd.ko` загружает и
   выгружает Wi-Fi HAL SlimBOX (`libwifi-hal-common-ext`, он находит чип по SDIO id `a962`), а не
   init при старте, как в сборке SlimBOX для AP6212 и в нашей v1.0. При ранней загрузке HAL
@@ -229,10 +251,32 @@ S905L2) запускается с microSD через наш U-Boot, Android на
   выключении Wi-Fi (`strlen(NULL)` в `is_wifi_driver_loaded`): повторное включение не работало до
   перезагрузки, а иногда зависали настройки и всё, что обращается к Wi-Fi
   (`init.amlogic.wifi_buildin.rc`).
-- **Пульт, режим мыши:** `/vendor/etc/remote.tab6` (читает служба SlimBOX `remotecfg6`) —
-  раскладка нашего пульта из родного DTB плюс кнопка «мышь» (0x44), которой в родной раскладке
-  нет. Драйвер пульта Amlogic переключает по ней режим: стрелки двигают курсор, OK — нажатие.
-  Поля режима мыши ядро Khadas читает из DTB только для своего пульта, поэтому они здесь.
+- **Пульты (с v1.5 — 23 кода вместо 6).** Ядро держит одну таблицу на `custom_code`, поэтому
+  `vendor/make_remotes.py` объединяет все пульты с одним кодом в одну. Источники по старшинству:
+  пульты Rombica (`port/remotes/`) и SlimBOX, таблицы дерева устройств, коллекция
+  [CoreELEC/remotes](https://github.com/CoreELEC/remotes) (CC0, закреплённый коммит). Старший
+  источник задаёт кнопки и режим мыши, остальные только добавляют свободные scancode, поэтому
+  кнопки пультов Rombica и SlimBOX не изменились. Коды клавиш, которых нет в раскладке Android,
+  переводятся в равнозначные. Оборотная сторона: пульт другой техники с тем же `custom_code` тоже
+  будет управлять приставкой.
+  - Rombica A1 (по настройкам от владельца A1, не проверено) и универсальный «A95X» — оба с кодом
+    `0xdf00`; общий у них только scancode `0x48`: в образах S905X это кнопка «мышь» пульта A1, в
+    образах S905L2 — «вниз» пульта A95X.
+  - Режим мыши пульта A2: в родной раскладке нет кнопки «мышь», поэтому в
+    `port/remotes/rombica_a2.tab` добавлена 0x44; стрелки двигают курсор, OK — нажатие. Поля
+    режима мыши ядро Khadas читает из DTB только для своего пульта, поэтому они в таблицах.
+- **Свой пульт (с v1.5).** Таблица `/data/vendor/remote/user.tab` загружается службой
+  `remotecfg_user` (`rombica_a2.rc`) после встроенных и заменяет таблицу с тем же кодом. 76
+  отдельных пультов лежат в `/vendor/etc/rombica_port/remotes/`.
+
+  ```sh
+  adb -s <IP>:5555 root
+  adb -s <IP>:5555 push my.tab /data/vendor/remote/user.tab
+  adb -s <IP>:5555 reboot
+  ```
+
+  Коды незнакомого пульта: `echo 1 > /sys/class/remote/amremote/debug_enable`, нажимать кнопки и
+  смотреть `dmesg` — строки `framecode=…` (младшие 16 бит — `custom_code`) и `scancode=…`.
 - **Bluetooth** убран (в AP6181 его нет): функции объявлены недоступными, пункт настроек заменён.
 - **Индикатор:**
   - приложение `ru.rombica.indicator` (`port/apps/indicator`) и оверлей настроек TvSettings
@@ -275,7 +319,7 @@ S905L2) запускается с microSD через наш U-Boot, Android на
   не пересчитывая хеши содержимого, но сверяет длину, поэтому файл сохраняет размер и раскладку
   (`port/system/apkpatch.py`): новый dex сжимается zopfli и ложится на место старого (SlimBOX
   сжимал свои dex плотнее, чем zlib -9). Сборка воспроизводима (smali в один поток).
-- **Сведения о порте:** Настройки → Проект slimBOXtv → «Порт Rombica SmartBox A2» (экран
+- **Сведения о порте:** Настройки → Проект slimBOXtv → «Порт Rombica A1/A2» (экран
   `PortInfoActivity` приложения «Индикатор», оверлей `sbx_project.xml`): версия, ядро и
   `/vendor/etc/rombica_port/CHANGELOG(.ru).txt`. Пункты онлайн-патчей SlimBOX с этого экрана
   убраны — они для других приставок. Значков в списке приложений у «Индикатора» нет.
@@ -312,7 +356,7 @@ unzip ".../slimbox/s905x_wifi_ap6212_atv_9_20.zip" s905x_wifi_ap6212_atv_9_20.im
 7z x ".../stock rom/VPLT-02.A7.AL202304041919.7z"
 cd ".../port"
 ./build.sh /tmp/rombica_in/s905x_wifi_ap6212_atv_9_20.img /tmp/rombica_in/VPLT-02.A7.AL202304041919.img \
-           out/rombica_a2_android9_atv_v1.4.img        # для AOSP: ..._aosp_9_20.img → ..._aosp_v1.4.img
+           out/rombica_a2_s905l2_android9_atv_v1.5.img        # для AOSP: ..._aosp_9_20.img → ..._aosp_v1.5.img
 ```
 
 `build.sh` по шагам:
@@ -320,7 +364,7 @@ cd ".../port"
    дерево проверяется на точное совпадение с патчами, как у ядра; каталог сборки
    `~/build/rombica-smartbox-a2/uboot`) → `bootloader/make_bootloader.sh`. Готовый
    проверенный загрузчик можно подставить через `BOOTLOADER=<файл>.img`, например
-   `rombica_a2_bootloader_v1.3.img` из релиза (релиз собран с ним: упаковщик FIP шифрует со
+   `rombica_a2_s905l2_bootloader_v1.3.img` из релиза (релиз собран с ним: упаковщик FIP шифрует со
    случайными данными, и два прохода сборки дают разные файлы; собранный заново из этих
    исходников загрузчик совпадает с выпущенным по BL2, BL30 и BL31 побайтно, а U-Boot — всем,
    кроме даты сборки). Версия загрузчика совпадает с версией порта (`port/VERSION`) и видна в UART:
@@ -376,7 +420,7 @@ RustDesk с аппаратным декодированием собираетс
 | BL30 / BL31 | 24.07.2019 / 08.09.2017 | 14.06.2019 / 07.02.2018 |
 | GPIO светодиода, питания и прерывания Wi-Fi | 76, 88, 89 (нумерация GXLX) | 73, 85, 86 — те же выводы платы |
 | Прерывание Wi-Fi | высокий уровень (AP6181) | низкий |
-| Наши образы | `rombica_a2_android9_*` — **проверены** | `rombica_a2_vpm0822_android9_*` — **не проверены** |
+| Наши образы | `rombica_a2_s905l2_android9_*` — **проверены** | `rombica_a1_a2_s905x_android9_*` — **не проверены** |
 
 Образы VPM0822 собраны тем же `build.sh` (ревизию он определяет по загрузчику родной прошивки):
 родные BL2/BL30 этой ревизии, BL31 SlimBOX, наш U-Boot (на GXL он идёт по веткам GXL), то же ядро
@@ -389,11 +433,18 @@ HAL по SDIO-ID), Bluetooth (выключен, как на проверенно
 только BL30 VPLT). Если у вас такая приставка: снимите бэкап eMMC, подключите UART и пришлите лог
 загрузки — это единственный способ довести ревизию до проверенной.
 
+**Rombica A1** (S905X, LPDDR3, та же плата `S905X_EMCP_V12`, Wi-Fi SV6051P). Ей нужны образы S905X
+(`rombica_a1_a2_s905x_android9_*`): в образах S905L2 другие номера GPIO, и на S905X питание Wi-Fi
+уходит не на тот вывод. По отзыву владельца на v1.4 не работали Wi-Fi и пульт; в v1.5 для них есть
+драйвер SV6051P и таблица пульта. Родной прошивки A1 у нас нет, поэтому дерево устройств взято от
+A2 VPM0822; соответствие выводов Wi-Fi, индикатора и объёма ОЗУ не проверено. Что нужно от
+владельца A1: родная прошивка, `dmesg` после загрузки, `/sys/bus/sdio/devices/*/{vendor,device}`.
+
 ---
 
 ## 8. Структура проекта
 
-В репозиторий [rombica-smartbox-a2-port](https://github.com/dolbaras/rombica-smartbox-a2-port)
+В репозиторий [rombica-smartbox-a1-a2-port](https://github.com/dolbaras/rombica-smartbox-a1-a2-port)
 входят `README.md`, `port/` (кроме сборочных результатов, скачиваемых тулчейнов, ключа подписи и
 логов, см. `.gitignore`) и тексты из `release/`. Остальное есть только в рабочей папке автора.
 
@@ -401,17 +452,18 @@ HAL по SDIO-ID), Bluetooth (выключен, как на проверенно
 release/                   то же, что в релизе на GitHub: прошивки ATV/AOSP (.img и .zip), загрузчик,
                            образы Armbian (.img.xz), RustDesk (.apk), INSTALL.txt, CHANGELOG.txt,
                            SHA256SUMS (в репозитории — только тексты; файлы — в Releases репозитория
-                           rombica-smartbox-a2-roms)
+                           rombica-smartbox-a1-a2-roms)
 port/
   build.sh                 полная сборка образа
   bootloader/              build_uboot.sh, make_bootloader.sh, bl30_dvfs.py, aml_lz4c.py,
                            patches/ (патчи к U-Boot), out/ (собранные загрузчики, локально)
+  remotes/                 таблицы пультов Rombica A1 и A2
   kernel/                  build_kernel.sh, patches/, rombica_a2.config, mkboot.py (boot.img),
                            test_on_box.sh (испытание ядра через раздел recovery), slimbox.config
   dts/                     make_board_dtb.py, p271.dts (результат для VPLT, для чтения), исходные DTS
   vendor/                  apply_overlay.sh, overlay/, default.prop.append.in, edit_props.py +
                            vendor_build.prop.in, make_rclick_lib.py, make_hwc_cursor.py,
-                           make_hwc_modes.py, make_droidlogic_jar.py + droidlogic/ (Java),
+                           make_hwc_modes.py, make_droidlogic_jar.py + droidlogic/ (Java), make_remotes.py (таблицы пультов),
                            native/ (новый код в бинарниках SlimBOX: hwc, systemcontrol, inputflinger)
   system/                  правки системных приложений SlimBOX с сохранением подписи (apkpatch.py,
                            make_settings_nobt.py, make_tvsettings_vesa.py,
@@ -648,12 +700,13 @@ RustDesk (AGPL-3.0) — тег 1.5.5 плюс `port/apps/rustdesk/patches`.
 
 ## English
 
-Sources of the **Android 9 (SlimBOX 9.20)** port to the **Rombica SmartBox A2** TV box (Amlogic
-**S905L2 / GXLX**, board S905X_EMCP_V12, chassis VPN0123, 1 GB LPDDR3; v1.4 also builds an
-**untested** image for the older chassis VPM0822 with a plain S905X), and of an **Armbian**
+Sources of the **Android 9 (SlimBOX 9.20)** port to the **Rombica SmartBox A1 and A2** TV boxes (Amlogic
+**S905L2 / GXLX**, chassis VPN0123, the tested box), and **untested** images for the S905X boxes:
+Rombica **A1** and Rombica A2 chassis VPM0822 (board S905X_EMCP_V12, LPDDR3; v1.5 has 19 Wi-Fi
+drivers, remote tables for 23 NEC codes and a user table in `/data/vendor/remote/user.tab`), and of an **Armbian**
 image for microSD with a boot menu. The detailed documentation above is in Russian.
 
-- **Firmware:** the Releases of [rombica-smartbox-a2-roms](https://github.com/dolbaras/rombica-smartbox-a2-roms/releases).
+- **Firmware:** the Releases of [rombica-smartbox-a1-a2-roms](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases).
   Install notes: [`release/INSTALL.txt`](release/INSTALL.txt) (Russian). Changes:
   [`release/CHANGELOG.txt`](release/CHANGELOG.txt).
 - **What is built from source:** U-Boot 2015.01 (pinned Amlogic tree + `port/bootloader/patches`:

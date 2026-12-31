@@ -4,7 +4,7 @@
 декодирует аппаратный декодер Amlogic, а кадр выводится прямо в текстуру Flutter: процессор не
 декодирует и не копирует кадры.
 
-Готовый APK: `out/rustdesk-1.5.5-a2hw-armeabi-v7a.apk`; для пользователей — в [Releases](https://github.com/dolbaras/rombica-smartbox-a2-roms/releases) репозитория rombica-smartbox-a2-roms.
+Готовый APK: `out/rustdesk-1.5.5-a2hw-armeabi-v7a.apk`; для пользователей — в [Releases](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases) репозитория rombica-smartbox-a1-a2-roms.
 Подписан ключом проекта (`../keys/rombica_apps.jks`), а не ключом разработчиков RustDesk.
 
 Версия 1.5.5 (18.12.2026): собрана и установлена на приставку, запускается, сохранённые данные на

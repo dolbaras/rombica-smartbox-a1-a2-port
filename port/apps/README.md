@@ -23,7 +23,7 @@ apps/
   (авторство Dolbaras), по одному патчу на законченное изменение;
 - `build_<проект>.sh` — сборка с нуля: скачивает исходники нужной версии и инструменты,
   накладывает патчи, собирает и подписывает ключом проекта;
-- `out/` — готовый APK (для пользователей — в [Releases](https://github.com/dolbaras/rombica-smartbox-a2-roms/releases) репозитория rombica-smartbox-a2-roms);
+- `out/` — готовый APK (для пользователей — в [Releases](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases) репозитория rombica-smartbox-a1-a2-roms);
 - по необходимости `install_on_box.sh`, `tools/`.
 
 Исходники и тяжёлые инструменты (SDK, NDK, Flutter, vcpkg, промежуточные файлы) лежат вне

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the SlimBOX 9 firmware for Rombica SmartBox A2 (LPDDR3 eMCP board "S905X_EMCP_V12").
+# Build the SlimBOX 9 firmware for Rombica SmartBox A1 and A2 (LPDDR3 eMCP board "S905X_EMCP_V12").
 #
 # usage: [BOOTLOADER=tested_bootloader.img] build.sh <slimbox_s905x_ap6212.img> <stock.img> <out.img>
 #        works with both SlimBOX 9.20 builds: s905x_wifi_ap6212_atv_9_20 and ..._aosp_9_20
@@ -32,7 +32,10 @@ for r in vplt vpm0822; do
   cmp -s "$WORK/stock/bootloader.PARTITION" "$PORT/tools/stock_$r/bootloader.PARTITION" && REV=$r
 done
 [ -n "$REV" ] || { echo "$STOCK_IMG is not a known stock firmware (VPLT-02.A7 or FW_Smart_Box_A2_221031)"; exit 1; }
-case "$REV" in vplt) SOC=S905L2; DVFS="" ;; vpm0822) SOC=S905X; DVFS=stock ;; esac
+case "$REV" in
+  vplt)    SOC=S905L2; BOARD="Rombica A2";    DVFS="" ;;
+  vpm0822) SOC=S905X;  BOARD="Rombica A1/A2"; DVFS=stock ;;
+esac
 STOCK_BL="$PORT/tools/stock_$REV/bootloader.PARTITION"
 echo "== board revision: $REV ($SOC)"
 
@@ -84,6 +87,22 @@ sed -e "s/@VARIANT@/$VARIANT/g" -e "s/@VERSION@/$VERSION/g" -e "s/@BASE@/$BASE/g
 
 echo "== vendor overlay"
 simg2img "$WORK/sb/vendor.PARTITION" "$WORK/vendor.ext4"
+# remote control tables: one built-in table per NEC custom code, merged from the Rombica remotes,
+# SlimBOX, the device tree and the CoreELEC collection, plus every remote as its own table
+CE="$PORT/toolchains/coreelec-remotes"; CE_REV=776a49eb8a90063d93873545df77061ddea7ad3f
+if [ "$(git -C "$CE" rev-parse HEAD 2>/dev/null)" != $CE_REV ]; then
+  rm -rf "$CE"; git init -q "$CE"
+  git -C "$CE" fetch -q --depth 1 https://github.com/CoreELEC/remotes.git $CE_REV
+  git -C "$CE" checkout -q FETCH_HEAD
+fi
+mkdir -p "$WORK/slimtabs"
+for n in 1 2 3 4 5; do
+  debugfs -R "dump /etc/remote.tab$n $WORK/slimtabs/remote.tab$n" "$WORK/vendor.ext4" 2>/dev/null
+done
+case "$SOC" in S905X) RSOC=s905x ;; *) RSOC=s905l2 ;; esac
+python3 "$PORT/vendor/make_remotes.py" $RSOC "$WORK/slimtabs" "$WORK/_aml_dtb.img" "$CE" \
+  "$PORT/remotes/rombica_a2.tab" "$PORT/remotes/rombica_a1.tab" \
+  "$PORT/vendor/overlay/usr/keylayout/Vendor_0001_Product_0001.kl" "$WORK/apps"
 # hwcomposer: mouse pointer fix, VESA (PC monitor) modes, UI size for monitors (new code)
 mkdir -p "$WORK/apps/lib/hw" "$WORK/apps/bin"
 debugfs -R "dump /lib/hw/hwcomposer.amlogic.so $WORK/hwcomposer.amlogic.so" "$WORK/vendor.ext4" 2>/dev/null
@@ -139,7 +158,7 @@ SMALI_DIR="$SMALI_DIR" python3 "$PORT/system/make_tvsettings_vesa.py" "$WORK/TvS
 # build.prop: build name and device identity (in place)
 debugfs -R "dump /system/build.prop $WORK/system_build.prop" "$WORK/system.ext4" 2>/dev/null
 python3 "$PORT/vendor/edit_props.py" "$WORK/system_build.prop" "$PORT/system/system_build.prop.in" \
-  "$WORK/sys/system/build.prop" VARIANT="$VARIANT" VERSION="$VERSION" SOC="$SOC"
+  "$WORK/sys/system/build.prop" VARIANT="$VARIANT" VERSION="$VERSION" SOC="$SOC" BOARD="$BOARD"
 # prop.default (/default.prop): adb asks for the host key on the screen (ro.adb.secure=1)
 mkdir -p "$WORK/sys/system/etc"
 debugfs -R "dump /system/etc/prop.default $WORK/prop.default" "$WORK/system.ext4" 2>/dev/null

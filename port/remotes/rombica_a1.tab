@@ -1,0 +1,31 @@
+# Rombica A1 (S905X) remote, NEC custom code 0xdf00. The key map was reported by an A1 owner
+# (not tested by the port's author). Mouse mode: the mouse key (0x48) toggles it; then the arrows
+# move the pointer and OK is the left button.
+# It shares custom code 0xdf00 with the generic "A95X" remote (SlimBOX remote.tab3): the built-in
+# table has both, their only common scancode (0x48) means the A1 mouse key in the S905X images and
+# "down" of the A95X in the S905L2 ones (vendor/make_remotes.py).
+custom_name = amlogic-remote-5
+custom_code = 0xdf00
+release_delay = 80
+
+fn_key_scancode = 0x48
+cursor_left_scancode = 0x37
+cursor_right_scancode = 0x39
+cursor_up_scancode = 0x38
+cursor_down_scancode = 0x40
+cursor_ok_scancode = 0x13
+
+key_begin
+	0x81 116
+	0x89 114
+	0x87 115
+	0x73 102
+	0x83 139
+	0x38 103
+	0x40 108
+	0x37 105
+	0x39 106
+	0x13 97
+	0x27 158
+	0x48 388
+key_end

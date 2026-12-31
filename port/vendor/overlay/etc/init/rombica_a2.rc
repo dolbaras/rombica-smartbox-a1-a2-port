@@ -69,3 +69,18 @@ on property:persist.vendor.mouse_touch_input=1
 
 on property:persist.vendor.mouse_touch_input=0
     write /sys/module/hid/parameters/right_button_back Y
+
+# Remote control table of the user: /data/vendor/remote/user.tab (remotecfg format). The kernel
+# keeps one key map per custom code, so it is loaded after SlimBOX's remotecfg1..6 and replaces the
+# built-in map with the same code. Ready-made tables: /vendor/etc/rombica_port/remotes/.
+# Without the file remotecfg only reports that it cannot open it.
+service remotecfg_user /vendor/bin/remotecfg -t /data/vendor/remote/user.tab
+    class main
+    disabled
+    oneshot
+
+on post-fs-data
+    mkdir /data/vendor/remote 0771 root shell
+
+on property:sys.boot_completed=1
+    start remotecfg_user
