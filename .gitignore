@@ -18,6 +18,8 @@
 /port/uart_logs/
 /port/emmc_short_guide.jpg
 /port/apps/keys/
+# private key of the OTA packages: never published
+/port/keys/
 /port/apps/out/
 /port/apps/rustdesk/out/
 /port/bootloader/out/

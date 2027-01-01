@@ -13,4 +13,17 @@
     </string-array>
     <string name="port_info">Порт Rombica A1/A2</string>
     <string name="no_changelog">Нет списка изменений в /vendor/etc/rombica_port.</string>
+    <string name="update_title">Обновление прошивки</string>
+    <string name="update_installed">Установлено: порт Rombica %s. При обновлении приложения, настройки и файлы сохраняются.</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_install">Скачать и установить</string>
+    <string name="update_checking">Проверяю GitHub…</string>
+    <string name="update_latest">Новых версий нет (последняя: %s).</string>
+    <string name="update_no_package">В релизе %1$s нет пакета обновления для этой приставки (%2$s).</string>
+    <string name="update_found">Доступна версия %1$s (%2$d МБ). Приставка перезагрузится и установит её, не выключайте питание.\n\n%3$s</string>
+    <string name="update_downloading">Скачивание: %1$d из %2$d МБ</string>
+    <string name="update_verifying">Проверяю подпись…</string>
+    <string name="update_rebooting">Перезагрузка для установки обновления…</string>
+    <string name="update_no_space">Не хватает свободного места: нужно %d МБ.</string>
+    <string name="update_error">Обновление не удалось: %s</string>
 </resources>

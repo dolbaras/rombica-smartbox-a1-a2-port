@@ -6,8 +6,10 @@
 #                         (new directories root:shell 0755)
 #   <dir>/<path>.append   appended to the existing /<path>, keeping its mode and label
 #   <dir>/<subdir>/.replace   all files already in /<subdir> are removed first
-# SELinux label of new files by path: /app/* vendor_app_file, /overlay/* vendor_overlay_file,
-# /lib/* vendor_file, everything else vendor_configs_file.
+#   <dir>/<path>.delete   /<path> is removed (it must exist)
+# SELinux label of new files by path: /system/* system_file (system image), /app/* vendor_app_file,
+# /overlay/* vendor_overlay_file, /lib/* vendor_file, everything else vendor_configs_file.
+# New directories in the system image are root:root, elsewhere root:shell.
 #
 # usage: apply_overlay.sh <vendor.ext4> [dir ...]      (default dir: overlay/ next to this script)
 set -e
@@ -17,6 +19,7 @@ DIRS=(); for d in "$@"; do DIRS+=("$(realpath "$d")"); done
 CTX=$(mktemp); TMP=$(mktemp)
 label() {                              # label <vendor path> -> $CTX holds the xattr value
   case "$1" in
+    /system|/system/*) l=system_file ;;
     /app|/app/*) l=vendor_app_file ;;
     /overlay|/overlay/*) l=vendor_overlay_file ;;
     /lib|/lib/*) l=vendor_file ;;
@@ -33,7 +36,13 @@ find . -name .replace -type f | sort | while read -r m; do
   done
   echo "emptied $d"
 done
-find . -type f ! -name .replace | sort | while read -r f; do
+find . -type f -name '*.delete' | sort | while read -r m; do
+  p="/${m#./}"; p="${p%.delete}"
+  debugfs -R "stat $p" "$IMG" 2>/dev/null | grep -q "Type: regular" || { echo "cannot delete, $p missing"; exit 1; }
+  debugfs -w -R "rm $p" "$IMG" >/dev/null 2>&1
+  echo "deleted $p"
+done
+find . -type f ! -name .replace ! -name '*.delete' | sort | while read -r f; do
   p="/${f#./}"
   if [[ "$p" == *.append ]]; then
     p="${p%.append}"
@@ -60,11 +69,12 @@ CMD
     d="$d/$part"
     debugfs -R "stat $d" "$IMG" 2>/dev/null | grep -q "Type: directory" && continue
     label "$d"
+    case "$d" in /system/*) dgid=0 ;; *) dgid=2000 ;; esac
     debugfs -w -f - "$IMG" >/dev/null 2>&1 <<CMD
 mkdir $d
 set_inode_field $d mode 040755
 set_inode_field $d uid 0
-set_inode_field $d gid 2000
+set_inode_field $d gid $dgid
 ea_set -f $CTX $d security.selinux
 CMD
     echo "mkdir $d"

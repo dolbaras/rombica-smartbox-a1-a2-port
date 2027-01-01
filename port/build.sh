@@ -2,7 +2,7 @@
 # Build the SlimBOX 9 firmware for Rombica SmartBox A1 and A2 (LPDDR3 eMCP board "S905X_EMCP_V12").
 #
 # usage: [BOOTLOADER=tested_bootloader.img] build.sh <slimbox_s905x_ap6212.img> <stock.img> <out.img>
-#        works with both SlimBOX 9.20 builds: s905x_wifi_ap6212_atv_9_20 and ..._aosp_9_20
+#        works with both SlimBOX 9.22 builds: s905x_wifi_ap6212_atv_9_22 and ..._aosp_9_22
 #
 # <stock.img> is the stock firmware of the board revision; it decides what is built:
 #   VPLT-02.A7.AL202304041919   revision "vplt": Amlogic S905L2 (GXLX), board p271 (tested)
@@ -33,8 +33,8 @@ for r in vplt vpm0822; do
 done
 [ -n "$REV" ] || { echo "$STOCK_IMG is not a known stock firmware (VPLT-02.A7 or FW_Smart_Box_A2_221031)"; exit 1; }
 case "$REV" in
-  vplt)    SOC=S905L2; BOARD="Rombica A2";    DVFS="" ;;
-  vpm0822) SOC=S905X;  BOARD="Rombica A1/A2"; DVFS=stock ;;
+  vplt)    SOC=S905L2; BOARD="Rombica A2";    BOARDID=a2_s905l2;   DVFS="" ;;
+  vpm0822) SOC=S905X;  BOARD="Rombica A1/A2"; BOARDID=a1_a2_s905x; DVFS=stock ;;
 esac
 STOCK_BL="$PORT/tools/stock_$REV/bootloader.PARTITION"
 echo "== board revision: $REV ($SOC)"
@@ -59,8 +59,13 @@ cmp <(tail -c +513 "$WORK/sb/aml_sdc_burn.UBOOT") "$WORK/sb/bootloader.PARTITION
 echo "== kernel (boot + recovery) and vendor modules"
 "$PORT/kernel/build_kernel.sh" "$WORK/sb/boot.PARTITION" "$WORK/kernel"
 SOURCE_DATE_EPOCH="$(cat "$WORK/kernel/SOURCE_DATE_EPOCH")" \
+# recovery: SlimBOX's ramdisk with the port's OTA key as /res/keys (it installs our packages only)
+python3 "$PORT/ota/keys.py" recovery "$PORT/ota/ota_cert.x509.pem" "$WORK/recovery.keys"
 python3 "$PORT/kernel/mkboot.py" "$WORK/sb/recovery.PARTITION" \
-  "${KB:-$HOME/build/rombica-smartbox-a2/kernel}/out_k/arch/arm/boot/zImage" "$WORK/recovery.img"
+  "${KB:-$HOME/build/rombica-smartbox-a2/kernel}/out_k/arch/arm/boot/zImage" "$WORK/recovery.img" \
+  --ramdisk-file "res/keys=$WORK/recovery.keys"
+python3 "$PORT/kernel/check_boot.py" "$WORK/recovery.img" "$WORK/recovery.keys"
+python3 "$PORT/kernel/check_boot.py" "$WORK/kernel/boot.img"
 mkdir -p "$WORK/kvendor/lib/modules" "$WORK/kvendor/lib/firmware/video"
 cp "$WORK"/kernel/modules/*.ko "$WORK/kvendor/lib/modules/"
 cp "$WORK"/kernel/firmware/video/* "$WORK/kvendor/lib/firmware/video/"
@@ -70,19 +75,20 @@ echo "== device tree"
 python3 "$PORT/dts/make_board_dtb.py" "$REV" "$WORK/sb/_aml_dtb.PARTITION" \
   "$WORK/stock/_aml_dtb.PARTITION" "$WORK"
 
-echo "== vendor apps: Indicator (front LED, port info) + TvSettings overlay (Indicator, port info)"
+echo "== apps: Indicator (front LED, port info, updates) + TvSettings overlay (Indicator, port info)"
 simg2img "$WORK/sb/system.PARTITION" "$WORK/system.ext4"
 debugfs -R "dump /system/priv-app/TvSettings/TvSettings.apk $WORK/TvSettings.apk" "$WORK/system.ext4" 2>/dev/null
 debugfs -R "dump /system/lib/libinputflinger.so $WORK/libinputflinger.so" "$WORK/system.ext4" 2>/dev/null
 [ -s "$WORK/TvSettings.apk" ] || { echo "TvSettings.apk not found in the SlimBOX system image"; exit 1; }
 "$PORT/apps/build_apps.sh" "$WORK/TvSettings.apk" "$WORK/apps_out"
-mkdir -p "$WORK/apps/app/RombicaIndicator" "$WORK/apps/overlay"
-cp "$WORK/apps_out/RombicaIndicator.apk" "$WORK/apps/app/RombicaIndicator/"
+# the Indicator app goes into the system image (below): updating needs privileged permissions
+mkdir -p "$WORK/apps/overlay"
 cp "$WORK/apps_out/RombicaTvSettings.apk" "$WORK/apps/overlay/"
 
 echo "== port identity: SlimBOX $VARIANT, v$VERSION"
 mkdir -p "$WORK/props"
 sed -e "s/@VARIANT@/$VARIANT/g" -e "s/@VERSION@/$VERSION/g" -e "s/@BASE@/$BASE/g" \
+    -e "s/@BOARDID@/$BOARDID/g" -e "s/@VARIANTID@/${VARIANT,,}/g" \
     "$PORT/vendor/default.prop.append.in" > "$WORK/props/default.prop.append"
 
 echo "== vendor overlay"
@@ -132,12 +138,16 @@ python3 "$PORT/vendor/native/build.py" "$PORT/vendor/native/systemcontrol" "$WOR
 debugfs -R "dump /build.prop $WORK/vendor_build.prop" "$WORK/vendor.ext4" 2>/dev/null
 python3 "$PORT/vendor/edit_props.py" "$WORK/vendor_build.prop" "$PORT/vendor/vendor_build.prop.in" \
   "$WORK/props/build.prop"
+# SlimBOX's first-boot setup is not repeated after an update that keeps /data
+mkdir -p "$WORK/vsetup/bin"
+debugfs -R "dump /bin/factoryreset.sh $WORK/factoryreset.sh" "$WORK/vendor.ext4" 2>/dev/null
+python3 "$PORT/vendor/make_factoryreset.py" "$WORK/factoryreset.sh" "$WORK/vsetup/bin/factoryreset.sh"
 "$PORT/vendor/apply_overlay.sh" "$WORK/vendor.ext4" "$PORT/vendor/overlay" "$WORK/apps" "$WORK/kvendor" \
-  "$WORK/props"
+  "$WORK/props" "$WORK/vsetup"
 e2fsck -fn "$WORK/vendor.ext4" >/dev/null
 img2simg "$WORK/vendor.ext4" "$WORK/vendor.simg"
 
-echo "== system: input library, Settings, TvSettings"
+echo "== system: input library, Settings, TvSettings, system-update check, updates"
 # right mouse button: SlimBOX sends BACK, the port a right click (make_rclick_lib.py; BACK on the
 # right button is the kernel's part, hid right_button_back, switched live); keyboard "like on a
 # PC" in the remote desktop mode (new code, native/inputflinger)
@@ -166,6 +176,21 @@ python3 "$PORT/vendor/edit_props.py" "$WORK/prop.default" "$PORT/system/prop_def
   "$WORK/sys/system/etc/prop.default"
 touch "$WORK/sys/system/priv-app/Settings/oat/arm/.replace" \
   "$WORK/sys/system/priv-app/TvSettings/oat/arm/.replace"
+# services.jar: every release of the port counts as a system update (caches, default permissions)
+mkdir -p "$WORK/sys/system/framework/oat/arm"
+debugfs -R "dump /system/framework/services.jar $WORK/services.jar" "$WORK/system.ext4" 2>/dev/null
+SMALI_DIR="$SMALI_DIR" python3 "$PORT/system/make_services_portid.py" "$WORK/services.jar" \
+  "$WORK/sys/system/framework/services.jar"
+touch "$WORK/sys/system/framework/oat/arm/"services.{art,odex,vdex}.delete
+# updates: the app (privileged) and the certificate Android checks packages with
+mkdir -p "$WORK/sys/system/priv-app/RombicaIndicator" "$WORK/sys/system/etc/permissions" \
+  "$WORK/sys/system/etc/security"
+cp "$WORK/apps_out/RombicaIndicator.apk" "$WORK/sys/system/priv-app/RombicaIndicator/"
+cp "$PORT/system/privapp-permissions-rombica.xml" "$WORK/sys/system/etc/permissions/"
+python3 -c 'import sys, zipfile
+i = zipfile.ZipInfo("build/target/product/security/rombica_ota.x509.pem", (2009, 1, 1, 0, 0, 0))
+zipfile.ZipFile(sys.argv[2], "w").writestr(i, open(sys.argv[1], "rb").read())' \
+  "$PORT/ota/ota_cert.x509.pem" "$WORK/sys/system/etc/security/otacerts.zip"
 "$PORT/vendor/apply_overlay.sh" "$WORK/system.ext4" "$WORK/sys"
 e2fsck -fn "$WORK/system.ext4" >/dev/null
 img2simg "$WORK/system.ext4" "$WORK/system.simg"

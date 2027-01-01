@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the port's copy of Amlogic's /vendor/framework/droidlogic.jar (SlimBOX 9.20).
+"""Make the port's copy of Amlogic's /vendor/framework/droidlogic.jar (SlimBOX 9.22).
 
 OutputModeManager.setOutputModeNowLocked() stores the output mode in
 persist.sys.display.resolution, which the framework (LocalDisplayAdapter) parses as
@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../system"))
 from apkpatch import jar, replace_text  # noqa: E402
 
-JAR_MD5 = "4ca5f6aefa0d86bccb11d02db070b355"           # SlimBOX 9.20
+JAR_MD5 = "4ca5f6aefa0d86bccb11d02db070b355"           # SlimBOX 9.22
 SDK = os.environ.get("ANDROID_SDK") or os.path.expanduser("~/build/rombica-smartbox-a2/android-sdk")
 CLS = "com/droidlogic/app/OutputModeManager.smali"
 OLD = """    const-string v3, "persist.sys.display.resolution"
@@ -76,7 +76,7 @@ NEW_BEST = """    invoke-virtual {v6, v8}, Ljava/lang/String;->split(Ljava/lang/
 
 def main(src, dst):
     d = open(src, "rb").read()
-    assert hashlib.md5(d).hexdigest() == JAR_MD5, "not the SlimBOX 9.20 droidlogic.jar"
+    assert hashlib.md5(d).hexdigest() == JAR_MD5, "not the SlimBOX 9.22 droidlogic.jar"
     aj = os.path.join(SDK, "platforms/android-28/android.jar")
     with tempfile.TemporaryDirectory() as w:
         java = os.path.join(HERE, "droidlogic/com/droidlogic/app/RombicaDisplayMode.java")

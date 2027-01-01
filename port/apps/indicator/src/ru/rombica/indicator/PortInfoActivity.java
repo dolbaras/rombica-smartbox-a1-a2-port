@@ -1,9 +1,12 @@
 package ru.rombica.indicator;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -44,12 +47,26 @@ public class PortInfoActivity extends Activity {
 
         // the scroll view itself takes focus, so the remote's up/down keys scroll the text
         ScrollView scroll = new ScrollView(this);
-        scroll.setPadding(pad * 2, pad, pad * 2, pad);
         scroll.setClipToPadding(false);
         scroll.setFocusable(true);
         scroll.addView(text);
-        setContentView(scroll);
-        scroll.requestFocus();
+
+        // the update button above the text: reached with "up" from the changelog
+        Button update = new Button(this);
+        update.setText(R.string.update_title);
+        update.setOnClickListener(new android.view.View.OnClickListener() {
+            public void onClick(android.view.View v) {
+                startActivity(new Intent(PortInfoActivity.this, UpdateActivity.class));
+            }
+        });
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad * 2, pad, pad * 2, pad);
+        box.addView(update, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        box.addView(scroll);
+        setContentView(box);
+        update.requestFocus();
     }
 
     private static String read(String path) {

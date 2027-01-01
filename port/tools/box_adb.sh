@@ -8,9 +8,9 @@
 #     (do NOT export it in the shell profile: it would silently switch every project);
 #   * `adb` below always runs with -s "$ADB_SERIAL";
 #   * box_check refuses to go on unless that serial is online AND reports the model of the box
-#     (ro.product.model = SmartBox_A2). Call it before anything that writes, reboots or removes.
+#     (ro.product.model = SmartBox A2). Call it before anything that writes, reboots or removes.
 : "${ADB_SERIAL:?set ADB_SERIAL to the adb serial of the box of this project, for example ADB_SERIAL=192.168.1.123:5555, see DEVICE-ISOLATION.md in the DEV folder}"
-BOX_MODEL="SmartBox_A2"
+BOX_MODEL="SmartBox A2"
 
 adb() { command adb -s "$ADB_SERIAL" "$@"; }
 

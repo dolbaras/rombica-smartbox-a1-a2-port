@@ -24,7 +24,7 @@ import sys
 
 from apkpatch import patch_apk, replace_text
 
-APK_MD5 = '9f652809700919d75ab851c3b0bd8ff5'          # SlimBOX 9.20 (ATV and AOSP builds)
+APK_MD5 = '6b240e0547db8d83792574cb6ac5acb8'          # SlimBOX 9.22 (ATV and AOSP builds)
 CLASS = 'com/android/settings/SettingsActivity.smali'
 # SettingsActivity.doUpdateTilesList(): the "Connected devices" tile (component) is enabled when
 # the device is not in demo mode ...
@@ -78,7 +78,7 @@ def edit(smali_dir):
 
 def main(src, dst):
     assert hashlib.md5(open(src, 'rb').read()).hexdigest() == APK_MD5, \
-        'not the SlimBOX 9.20 Settings.apk'
+        'not the SlimBOX 9.22 Settings.apk'
     patch_apk(src, dst, edit)
     print('Settings without a "Connected devices" screen when there is no Bluetooth: %s' % dst)
 

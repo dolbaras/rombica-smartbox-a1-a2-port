@@ -1,0 +1,106 @@
+From: Dolbaras <dolbaras@localhost>
+Subject: [PATCH] mmc: meson-gx: GXLX SD high speed with core phase 270
+
+The microSD port of the S905L2 (Rombica SmartBox A2) gives CRC errors in SD
+high-speed mode with the core phase of 180 degrees the driver always uses;
+a 4 GB card fails to initialise with error -84. The vendor's boot loader and
+kernel patch 0007 of the port's Android kernel use 270 degrees for this mode.
+
+Add "amlogic,meson-gxlx-mmc" with that phase for SD high speed only. Boards
+list it before "amlogic,meson-gx-mmc", so a kernel without this patch binds
+the node as before.
+---
+diff --git a/drivers/mmc/host/meson-gx-mmc.c b/drivers/mmc/host/meson-gx-mmc.c
+index 6a157493b..735f71ad0 100644
+--- a/drivers/mmc/host/meson-gx-mmc.c
++++ b/drivers/mmc/host/meson-gx-mmc.c
+@@ -39,6 +39,7 @@
+ #define   CLK_RX_PHASE_MASK GENMASK(13, 12)
+ #define   CLK_PHASE_0 0
+ #define   CLK_PHASE_180 2
++#define   CLK_PHASE_270 3
+ #define   CLK_V2_TX_DELAY_MASK GENMASK(19, 16)
+ #define   CLK_V2_RX_DELAY_MASK GENMASK(23, 20)
+ #define   CLK_V2_ALWAYS_ON BIT(24)
+@@ -140,6 +141,7 @@ struct meson_mmc_data {
+ 	unsigned int always_on;
+ 	unsigned int adjust;
+ 	unsigned int irq_sdio_sleep;
++	unsigned int sd_hs_core_phase;
+ };
+ 
+ struct sd_emmc_desc {
+@@ -588,6 +590,27 @@ static int meson_mmc_resampling_tuning(struct mmc_host *mmc, u32 opcode)
+ 	return -EIO;
+ }
+ 
++static void meson_mmc_set_core_phase(struct meson_host *host,
++				     struct mmc_ios *ios)
++{
++	u32 phase, clk_reg, cfg;
++
++	phase = ios->timing == MMC_TIMING_SD_HS ?
++		host->data->sd_hs_core_phase : CLK_PHASE_180;
++
++	clk_reg = readl(host->regs + SD_EMMC_CLOCK);
++	if (FIELD_GET(CLK_CORE_PHASE_MASK, clk_reg) == phase)
++		return;
++
++	/* stop the clock while its phase changes */
++	cfg = readl(host->regs + SD_EMMC_CFG);
++	writel(cfg | CFG_STOP_CLOCK, host->regs + SD_EMMC_CFG);
++	clk_reg &= ~CLK_CORE_PHASE_MASK;
++	clk_reg |= FIELD_PREP(CLK_CORE_PHASE_MASK, phase);
++	writel(clk_reg, host->regs + SD_EMMC_CLOCK);
++	writel(cfg, host->regs + SD_EMMC_CFG);
++}
++
+ static int meson_mmc_prepare_ios_clock(struct meson_host *host,
+ 				       struct mmc_ios *ios)
+ {
+@@ -672,6 +695,7 @@ static void meson_mmc_set_ios(struct mmc_host *mmc, struct mmc_ios *ios)
+ 	writel(val, host->regs + SD_EMMC_CFG);
+ 
+ 	meson_mmc_check_resampling(host, ios);
++	meson_mmc_set_core_phase(host, ios);
+ 	err = meson_mmc_prepare_ios_clock(host, ios);
+ 	if (err)
+ 		dev_err(host->dev, "Failed to set clock: %d\n,", err);
+@@ -1341,6 +1365,21 @@ static const struct meson_mmc_data meson_gx_data = {
+ 	.always_on	= CLK_V2_ALWAYS_ON,
+ 	.adjust		= SD_EMMC_ADJUST,
+ 	.irq_sdio_sleep	= CLK_V2_IRQ_SDIO_SLEEP,
++	.sd_hs_core_phase = CLK_PHASE_180,
++};
++
++/*
++ * GXLX (S905L2): the microSD port gives CRC errors in SD high-speed mode with a
++ * core phase of 180 degrees (some cards do not initialise at all); 270 is what
++ * the boot loader of the SoC vendor uses.
++ */
++static const struct meson_mmc_data meson_gxlx_data = {
++	.tx_delay_mask	= CLK_V2_TX_DELAY_MASK,
++	.rx_delay_mask	= CLK_V2_RX_DELAY_MASK,
++	.always_on	= CLK_V2_ALWAYS_ON,
++	.adjust		= SD_EMMC_ADJUST,
++	.irq_sdio_sleep	= CLK_V2_IRQ_SDIO_SLEEP,
++	.sd_hs_core_phase = CLK_PHASE_270,
+ };
+ 
+ static const struct meson_mmc_data meson_axg_data = {
+@@ -1349,6 +1388,7 @@ static const struct meson_mmc_data meson_axg_data = {
+ 	.always_on	= CLK_V3_ALWAYS_ON,
+ 	.adjust		= SD_EMMC_V3_ADJUST,
+ 	.irq_sdio_sleep	= CLK_V3_IRQ_SDIO_SLEEP,
++	.sd_hs_core_phase = CLK_PHASE_180,
+ };
+ 
+ static const struct of_device_id meson_mmc_of_match[] = {
+@@ -1356,6 +1396,7 @@ static const struct of_device_id meson_mmc_of_match[] = {
+ 	{ .compatible = "amlogic,meson-gxbb-mmc", 	.data = &meson_gx_data },
+ 	{ .compatible = "amlogic,meson-gxl-mmc",	.data = &meson_gx_data },
+ 	{ .compatible = "amlogic,meson-gxm-mmc",	.data = &meson_gx_data },
++	{ .compatible = "amlogic,meson-gxlx-mmc",	.data = &meson_gxlx_data },
+ 	{ .compatible = "amlogic,meson-axg-mmc",	.data = &meson_axg_data },
+ 	{}
+ };

@@ -6,8 +6,13 @@ The kernel (ARM zImage) is wrapped in a legacy U-Boot uImage like the SlimBOX on
 addresses, second stage, recovery dtbo, cmdline - is taken from the template.
 
 usage: mkboot.py <template_boot.img> <zImage> <out_boot.img> [--cmdline-append "args"]
+                 [--ramdisk-file path/in/ramdisk=file ...]
+
+--ramdisk-file replaces the contents of an existing file of the (gzip, newc cpio) ramdisk,
+keeping every other byte of the archive (used for /res/keys of the recovery).
 """
 import argparse
+import gzip
 import hashlib
 import os
 import struct
@@ -24,6 +29,29 @@ def uimage(data, name=b'Linux-4.9.113'):
     return hdr[:4] + struct.pack('>I', hcrc) + hdr[8:] + data
 
 
+def replace_in_ramdisk(ramdisk, files):
+    """gzip'd newc cpio with the data of the named files replaced; -> gzip'd (mtime 0)"""
+    cpio, out, pos, left = gzip.decompress(ramdisk), bytearray(), 0, dict(files)
+    pad = lambda n: -n % 4
+    while True:
+        assert cpio[pos:pos + 6] == b'070701', 'not a newc cpio'
+        fields = [int(cpio[pos + 6 + 8 * i:pos + 14 + 8 * i], 16) for i in range(13)]
+        size, namesize = fields[6], fields[11]
+        start = pos + 110 + namesize + pad(110 + namesize)
+        name = cpio[pos + 110:pos + 110 + namesize - 1].decode()
+        data = cpio[start:start + size]
+        if name in left:
+            data = left.pop(name)
+        header = bytearray(cpio[pos:start])
+        header[54:62] = b'%08X' % len(data)
+        out += header + data + bytes(pad(len(data)))
+        pos = start + size + pad(size)
+        if name == 'TRAILER!!!':
+            break
+    assert not left, 'not in the ramdisk: %s' % ', '.join(left)
+    return gzip.compress(bytes(out + cpio[pos:]), 9, mtime=0)
+
+
 def pages(n, page):
     return (n + page - 1) // page
 
@@ -32,6 +60,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('template'); ap.add_argument('zimage'); ap.add_argument('out')
     ap.add_argument('--cmdline-append', default='')
+    ap.add_argument('--ramdisk-file', action='append', default=[])
     a = ap.parse_args()
 
     t = open(a.template, 'rb').read()
@@ -48,6 +77,11 @@ def main():
         dtbo_sz, dtbo_off = struct.unpack_from('<IQ', t, 1632)
         parts['dtbo'] = t[off:off + dtbo_sz]
 
+    if a.ramdisk_file:
+        parts['ramdisk'] = replace_in_ramdisk(parts['ramdisk'], {
+            name: open(path, 'rb').read() for name, path in (f.split('=', 1) for f in a.ramdisk_file)})
+        rsz = len(parts['ramdisk'])      # also written into the header below
+
     cmdline = t[64:64 + 512].split(b'\0')[0]
     extra = t[608:608 + 1024].split(b'\0')[0]
     if a.cmdline_append:
@@ -62,6 +96,7 @@ def main():
 
     hdr = bytearray(t[:page])
     struct.pack_into('<I', hdr, 8, len(kernel))
+    struct.pack_into('<I', hdr, 16, len(parts['ramdisk']))
     hdr[64:64 + 512] = cmdline.ljust(512, b'\0')
     hdr[576:576 + 32] = sha.digest().ljust(32, b'\0')
     hdr[608:608 + 1024] = extra.ljust(1024, b'\0')

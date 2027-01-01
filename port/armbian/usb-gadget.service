@@ -6,7 +6,7 @@ After=NetworkManager.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/local/sbin/usb-gadget
+ExecStart=/usr/sbin/usb-gadget
 
 [Install]
 WantedBy=multi-user.target

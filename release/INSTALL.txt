@@ -1,5 +1,5 @@
-Rombica SmartBox A1 и A2 — Android 9, порт v1.5, и Armbian на microSD (Armbian — только A2)
-===========================================================================================
+Rombica SmartBox A1 и A2 — Android 9, порт v1.5, и Armbian на microSD
+=====================================================================
 
 Скачать: https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases
 Исходники и установщик для Linux: https://github.com/dolbaras/rombica-smartbox-a1-a2-port
@@ -12,13 +12,16 @@ Rombica SmartBox A1 и A2 — Android 9, порт v1.5, и Armbian на microSD 
 Файлы
   rombica_a1_a2_s905x_android9_atv_v1.5.zip, ..._aosp_v1.5.zip
   rombica_a2_s905l2_android9_atv_v1.5.zip, ..._aosp_v1.5.zip
-                                     atv — Android 9 на базе SlimBOX 9.20 ATV (интерфейс Android TV),
-                                     aosp — SlimBOX 9.20 AOSP (обычный лаунчер). В zip — образ .img
+                                     atv — Android 9 на базе SlimBOX 9.22 ATV (интерфейс Android TV),
+                                     aosp — SlimBOX 9.22 AOSP (обычный лаунчер). В zip — образ .img
                                      в формате Amlogic USB Burning Tool. Ставить одну из прошивок.
+  …_v1.5-ota.zip                     пакет обновления без стирания данных (см. ниже)
   rombica_a1_a2_s905x_bootloader_v1.4.img, rombica_a2_s905l2_bootloader_v1.3.img
                                      только загрузчики (уже входят в прошивки)
-  Armbian_…_server.img.xz            Armbian для microSD, A2 S905L2: только консоль (образ v1.2)
-  Armbian_…_desktop.img.xz           то же с рабочим столом Xfce (образ v1.2)
+  Armbian_…_server_v1.5.img.xz       Armbian для microSD: только консоль
+  Armbian_…_desktop_v1.5.img.xz      то же с рабочим столом Xfce
+                                     «…_rombica_a2_s905l2_…» — для VPN0123, «…_rombica_a1_a2_s905x_…» —
+                                     для A1 и VPM0822 (на железе не проверено)
   rustdesk-1.5.5-a2hw-armeabi-v7a.apk
                                      RustDesk с аппаратным декодированием (отдельно от прошивки)
   CHANGELOG.txt, CHANGELOG.ru.txt    что вошло в версию (на приставке: Настройки → Проект slimBOXtv →
@@ -27,7 +30,7 @@ Rombica SmartBox A1 и A2 — Android 9, порт v1.5, и Armbian на microSD 
                                        sha256sum -c --ignore-missing SHA256SUMS
 
 ВНИМАНИЕ
-  * Установка Android стирает всю память приставки (кроме заводских ключей: MAC и т.п. сохраняются).
+  * Полная установка Android (.img) стирает всю память приставки (кроме заводских ключей: MAC и т.п. сохраняются).
   * Образ — строго для своего чипа. Образ чужой ревизии не подходит: другие номера выводов
     индикатора и Wi-Fi.
   * Образы S905X не проверены (у автора такой приставки нет): снимите полный бэкап eMMC и, если
@@ -63,10 +66,21 @@ Android
   Образ .img из zip в стандартном формате aml_upgrade_package. Откройте его в USB Burning Tool
   (v2.x), включите «Erase flash», нажмите Start и подключите приставку, как в шаге 3.
 
+Обновление без стирания данных (на v1.5)
+  Приложения, настройки и файлы остаются. Нужен пакет -ota.zip для своего чипа и своего варианта
+  (ATV или AOSP; вариант виден в Настройках, в номере сборки).
+  * С v1.3 и v1.4 — с ПК, по сети (Linux, adb; компьютер должен быть подтверждён на экране):
+        git clone https://github.com/dolbaras/rombica-smartbox-a1-a2-port
+        ADB_SERIAL=<IP приставки>:5555 rombica-smartbox-a1-a2-port/port/tools/ota_update.sh rombica_a2_s905l2_android9_aosp_v1.5-ota.zip
+    Приставка перезагрузится в recovery, запишет разделы и загрузит Android. Не выключайте питание.
+    При переходе с SlimBOX 9.20 она может один раз спросить, какой лаунчер сделать главным (в 9.22
+    их два): выберите привычный и «Всегда».
+  * С v1.5 и новее — на самой приставке: Настройки → Проект slimBOXtv → «Порт Rombica A1/A2» →
+    «Обновление прошивки».
+
 Обновление с v1.0–v1.2 и переход ATV <-> AOSP
-  Только полной установкой (стирает данные): у ATV и AOSP разные system; у v1.3 новые
-  загрузчик, ядро, vendor, system и product, v1.4 меняет system (adb) и vendor, v1.5 — system (названия) и
-  vendor (Wi-Fi, пульты).
+  Только полной установкой (стирает данные): у ATV и AOSP разные system; с v1.0–v1.2 нужен и новый
+  загрузчик, а пакет обновления загрузчик не перезаписывает.
 
 После установки
   * adb: по сети, порт 5555 (adb connect <IP приставки>:5555). С v1.4 при первом подключении
@@ -116,19 +130,24 @@ Armbian на microSD (Android при этом остаётся на eMMC)
 ------------------------------------------------------
   1. Нужна карта от 8 ГБ (server) / 16 ГБ (desktop), лучше новая и известной марки:
      Armbian пишет на карту постоянно, дешёвые карты изнашиваются за недели.
-  2. Распакуйте и запишите (в Linux, /dev/sdX — карта, проверьте lsblk!):
-        xz -d Armbian_…_desktop.img.xz
-        sudo port/sdcard/write_image.sh /dev/sdX Armbian_…_desktop.img   (rombica-smartbox-a1-a2-port)
+  2. Возьмите образ своего чипа, распакуйте и запишите (в Linux, /dev/sdX — карта, проверьте lsblk!):
+        xz -d Armbian_…_rombica_a2_s905l2_…_desktop_v1.5.img.xz
+        sudo port/sdcard/write_image.sh /dev/sdX Armbian_….img        (из rombica-smartbox-a1-a2-port)
      Скрипт после записи сверяет образ чтением. Подойдёт и balenaEtcher / Rufus.
+     Rombica A2 VPM0822 с модулем AP6181: на разделе BOOT в uEnv.txt выберите в строке FDT
+     meson-gxl-s905x-rombica-a2-ap6181.dtb (подсказка — в rombica-dtb.txt там же).
   3. Вставьте карту в выключенную приставку и включите. Загрузчик v1.2 и новее (прошивки
-     Android v1.2, v1.3) показывает меню «Android | Armbian» и 10 секунд ждёт пульт:
-        влево  — Android с eMMC;
-        вправо, OK или ничего не нажимать — Armbian с карты.
+     Android v1.2 и новее) показывает меню «Android | Armbian» и 10 секунд ждёт пульт:
+        вправо — Armbian с карты;
+        влево, OK или ничего не нажимать — Android с eMMC.
      Без карты приставка грузит Android, как обычно.
   4. Первый запуск Armbian: на экране мастер — пароль root (сейчас 1234: пройдите мастер сразу,
      до этого по SSH можно войти с этим паролем), пользователь, часовой пояс.
      В desktop после мастера сразу открывается рабочий стол (автовход).
   Сеть: Ethernet работает сразу; Wi-Fi — nmtui (консоль) или значок сети (рабочий стол).
+  Обновления порта (с образов v1.5): sudo apt update && sudo apt upgrade — данные остаются.
+     С образов v1.2 переход только записью нового образа (заберите с карты нужные файлы).
   НЕ запускайте armbian-install: он перезапишет eMMC и сотрёт Android.
+  НЕ запускайте armbian-update: он заменит ядро порта на стоковое ophub (часть карт перестанет
+     загружаться, пропадут Wi-Fi-прерывание и индикатор).
   Подробно — port/armbian/README.md.
-  Образы Armbian в этом выпуске — версии v1.2: образ v1.3 на приставке ещё не проверен.

@@ -5,7 +5,10 @@
 #
 ro.rombica.port.version=@VERSION@
 ro.rombica.port.authors=Dolbaras, with Claude (Anthropic)
-ro.rombica.port.base=SlimBOX 9.20 @VARIANT@ (@BASE@)
+ro.rombica.port.base=SlimBOX 9.22 @VARIANT@ (@BASE@)
+# which OTA package of a release fits this box (ota/make_ota.py, the update screen)
+ro.rombica.port.board=@BOARDID@
+ro.rombica.port.variant=@VARIANTID@
 #
 # Remote desktop mode (Settings -> slimBOXtv settings -> Mouse and keyboard): 0 = off (right
 # mouse button BACK, stock keyboard, as in SlimBOX), 1 = on (right click, keyboard "like on a PC").

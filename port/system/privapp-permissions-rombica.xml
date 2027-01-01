@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rombica port: privileged permissions of ru.rombica.indicator, for its firmware update screen
+     (Android enforces this list: ro.control_privapp_permissions=enforce). -->
+<permissions>
+    <privapp-permissions package="ru.rombica.indicator">
+        <permission name="android.permission.RECOVERY" />
+        <permission name="android.permission.REBOOT" />
+        <permission name="android.permission.ACCESS_CACHE_FILESYSTEM" />
+    </privapp-permissions>
+</permissions>

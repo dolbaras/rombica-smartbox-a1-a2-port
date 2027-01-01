@@ -3,7 +3,7 @@ Description=Mouse mode for the Rombica SmartBox A2 remote (mouse key toggles it)
 After=systemd-udevd.service
 
 [Service]
-ExecStart=/usr/local/sbin/rc-mouse
+ExecStart=/usr/sbin/rc-mouse
 Restart=always
 RestartSec=3
 

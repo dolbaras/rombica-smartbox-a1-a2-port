@@ -7,18 +7,28 @@
      the ATV and the AOSP build alike). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ru.rombica.indicator"
-    android:versionCode="8"
-    android:versionName="8.0">
+    android:versionCode="10"
+    android:versionName="10.0">
 
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- firmware update (UpdateActivity): a privileged app of the system image, allowed in
+         /system/etc/permissions/privapp-permissions-rombica.xml -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECOVERY" />
+    <uses-permission android:name="android.permission.REBOOT" />
+    <uses-permission android:name="android.permission.ACCESS_CACHE_FILESYSTEM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:label="@string/app_name"
         android:icon="@drawable/icon"
         android:banner="@drawable/banner"
         android:allowBackup="false"
+        android:networkSecurityConfig="@xml/network_security"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <uses-library android:name="droidlogic.software.core" android:required="true" />
         <activity
@@ -39,5 +49,22 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".UpdateActivity"
+            android:label="@string/update_title"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="ru.rombica.indicator.UPDATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- removes an installed update package -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

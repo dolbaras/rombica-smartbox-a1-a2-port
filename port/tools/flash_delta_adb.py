@@ -23,7 +23,7 @@ import hashlib, os, struct, subprocess, sys, time
 CH = 1 << 20          # compare/transfer unit
 BLK = 4096            # sparse block size
 TMP = "/data/local/tmp"
-BOX_MODEL = "SmartBox_A2"
+BOX_MODEL = "SmartBox A2"
 DEFAULT = ["vendor", "product", "odm", "system"]   # system last: it is the live root file system
 
 

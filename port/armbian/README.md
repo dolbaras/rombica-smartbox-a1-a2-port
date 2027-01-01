@@ -1,33 +1,61 @@
-# Armbian на Rombica SmartBox A2 (S905L2) с microSD
+# Armbian на Rombica SmartBox A2 и A1 с microSD
 
-Проверено 30.09–02.10.2026: Armbian 26.11 (Debian 12 bookworm, ядро 6.18.51) из проекта
+Armbian 26.11 (Debian 12 bookworm, ядро 6.18.51) из проекта
 [ophub/amlogic-s9xxx-armbian](https://github.com/ophub/amlogic-s9xxx-armbian), сборка
-`amlogic_s905l2`, плюс наши правки. Android на eMMC не затрагивается: без карты приставка грузит
-Android, с картой — показывает меню «Android | Armbian» (с загрузчиком порта v1.2).
+`amlogic_s905l2`, плюс правки порта. Android на eMMC не затрагивается: без карты приставка грузит
+Android, с картой — показывает меню «Android | Armbian» (с загрузчиком порта v1.2 и новее).
 
 ## Готовые образы
 
-Собранные образы — в [Releases](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases) репозитория rombica-smartbox-a1-a2-roms (`.img.xz`;
-`write_image.sh` пишет их без распаковки). Там пока образы v1.2: образ v1.3 из этой папки (драйвер индикатора,
-NetworkManager вместо `wifi-watchdog`, MPLL от загрузчика вместо `s905l2-mpll-load`, родной режим
-монитора) на приставке ещё не проверен — см. «Не сделано». `build_image.sh` собирает из образа ophub два образа с уже применёнными
-правками этой папки:
+Образы — в [Releases](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases) репозитория
+rombica-smartbox-a1-a2-roms (`.img.xz`; `write_image.sh` пишет их без распаковки).
+
+| Имя образа | Приставка |
+|---|---|
+| `…_rombica_a2_s905l2_…` | Rombica A2 VPN0123 (S905L2) — проверяется на живой приставке |
+| `…_rombica_a1_a2_s905x_…` | Rombica A1 и A2 VPM0822 (S905X) — **на железе не проверялись** |
+
+Система в них одна и та же, различается только DTB, выбранный в `uEnv.txt`. Для VPM0822 с модулем
+AP6181 в строке `FDT` выберите `meson-gxl-s905x-rombica-a2-ap6181.dtb` (подсказка — в файле
+`rombica-dtb.txt` на разделе BOOT).
 
 | | |
 |---|---|
-| `…_server.img` (3,7 ГБ) | консоль: DTB, меню загрузки, Wi-Fi, звук, пульт, индикатор, zram |
-| `…_desktop.img` (6,9 ГБ) | плюс Xfce + LightDM, Thorium с enhanced-h264ify и закладкой «▶ HW», `yt-play`, режим мыши пульта, окно «Индикатор», экран в родном режиме монитора/ТВ, файл подкачки 1 ГБ |
+| `…_server_v1.5.img` (3,7 ГБ) | консоль: ядро порта, DTB, меню загрузки, Wi-Fi, звук, пульт, индикатор, zram |
+| `…_desktop_v1.5.img` (6,9 ГБ) | плюс Xfce + LightDM, Thorium с enhanced-h264ify и закладкой «▶ HW», `yt-play`, режим мыши пульта, окно «Индикатор», экран в родном режиме монитора/ТВ, файл подкачки 1 ГБ |
+
+Всё, что порт добавляет к образу ophub, собрано в два пакета Debian (`build_deb.sh`):
+`rombica-a2-support` (ядро, DTB, меню загрузки, модули, прошивка и nvram Wi-Fi, пульты, индикатор,
+USB-отладка) и `rombica-a2-desktop`. Образ ставит эти же пакеты, поэтому установленная система
+получает исправления обычным обновлением.
 
 ```bash
-sudo env E2FSPROGS=<e2fsprogs 1.47, если в системе старее> THORIUM_DEB=thorium-browser_154…_arm64.deb \
+port/armbian/build_kernel.sh            # ядро порта и модули -> build/armbian/kernel-out
+sudo env OUT_S905X=<образ для S905X> \
     port/armbian/build_image.sh Armbian_26.11.0_amlogic_s905l2_bookworm_6.18.51_server_….img.gz \
-    desktop out_desktop.img            # или server
-sudo port/sdcard/write_image.sh /dev/sdX out_desktop.img
+    server <образ для S905L2>
+# desktop: ещё THORIUM_DEB=thorium-browser_154…_arm64.deb и, если e2fsprogs в системе старее 1.47,
+# E2FSPROGS=<каталог собранных e2fsprogs 1.47>
+sudo port/sdcard/write_image.sh /dev/sdX <образ>
 ```
 
-Сборка идёт в arm64-chroot (на x86 нужны `qemu-user-static` и `binfmt-support`). e2fsprogs старше
-1.47 не понимают ext4 образа (`orphan_file`), поэтому для варианта с рабочим столом (раздел
+Сборка образа идёт в arm64-chroot (на x86 нужны `qemu-user-static` и `binfmt-support`). e2fsprogs
+старше 1.47 не понимают ext4 образа (`orphan_file`), поэтому для варианта с рабочим столом (раздел
 расширяется на 3 ГБ) их можно собрать из исходников и указать в `E2FSPROGS`.
+
+## Обновления (с v1.5)
+
+Пакеты порта лежат в apt-репозитории (ветка `apt` репозитория rombica-smartbox-a1-a2-roms,
+подписан ключом порта), он уже прописан в образе. Обновление не трогает ваши данные и настройки:
+
+```bash
+sudo apt update && sudo apt upgrade
+```
+
+Пакет заменяет на разделе BOOT ядро (только пока там тот же выпуск 6.18.51-ophub), DTB, меню
+загрузки; выбранный вами DTB в `uEnv.txt` не меняется. Образы v1.2 и v1.3 этих пакетов не знали:
+с них на v1.5 переходят записью нового образа. Публикация обновления: `build_deb.sh`, затем
+`publish_apt.sh` (ключ подписи — `port/keys/`, в репозиторий не входит).
 
 **Первый запуск.** На экране запускается мастер Armbian: пароль root (сейчас `1234`), новый
 пользователь, язык и часовой пояс. В варианте с рабочим столом после этого сам стартует Xfce с
@@ -35,16 +63,14 @@ sudo port/sdcard/write_image.sh /dev/sdX out_desktop.img
 
 **Меню загрузки.** Картинка `bootmenu/bootmenu.bmp` (1920×1080, 16 бит RGB565 — 24-битную U-Boot
 рисует со сдвигом и не теми цветами) и скрипт `bootmenu/s905_autoscript.cmd`: 10 секунд ждёт кнопку
-пульта командой `irkey`: вправо — Armbian, влево, OK или без нажатия — Android (с 03.10.2026;
-в образах v1.2 из релиза без нажатия ещё грузится Armbian — на записанной карте это
-меняется копированием `s905_autoscript`, `s905_autoscript.cmd` и трёх `bootmenu*.bmp` из
-`bootmenu/` на раздел BOOT).
+пульта командой `irkey` (понимает пульты Rombica A2 и A1): вправо — Armbian, влево, OK или без
+нажатия — Android.
 Выбор сразу подтверждается картинкой `bootmenu_android.bmp` / `bootmenu_armbian.bmp` (выбранная
 система в рамке, «Загрузка …»); все три рисует `make_bootmenu_bmp.py <папка>`. Перед уходом в
 Android скрипт через секунду очищает экран загрузчика (`osd clear`). Телевизору нужно 2–4 с, чтобы
 поймать HDMI, поэтому ожидание 10 с, а не 5.
 Загрузчик порта v1.2 сам выполняет `s905_autoscript` с карты и умеет `irkey`. Со старым загрузчиком
-(v1.0/v1.1) карту нужно один раз активировать (шаг 5 ниже), а меню просто сразу грузит Armbian.
+(v1.0/v1.1) карту нужно один раз активировать (шаг 4 ниже), а меню просто сразу грузит Armbian.
 
 **Карта.** Берите хорошую. Наша 16-гигабайтная карта за день работы перешла в режим «только
 чтение» — так карты сообщают об отказе — и перед этим отдавала часть данных с ошибками: падал
@@ -53,9 +79,17 @@ systemd, «пропадал» `/sbin/init`. `write_image.sh` проверяет 
 
 ## Состояние
 
+Образы server и desktop v1.5 проверены на приставке A2 VPN0123 01.01.2027 без сети и клавиатуры
+(`selftest/`): первый запуск (у server и повторные), службы, microSD, сканирование Wi-Fi, звуковые
+устройства и частота звука, индикатор, загрузка драйверов пульта, декодера и GPU. Desktop загружался
+тестовой копией с уменьшенным корневым разделом (карта 4 ГБ). Экран, кнопки пульта, подключение к
+сети, мастер первого входа и рабочий стол в v1.5 не проверялись (экран к приставке не подключён);
+строки таблицы о них — из проверки v1.2 (30.09–02.10.2026).
+
 | | |
 |---|---|
 | Загрузка | с microSD через наш U-Boot (mainline U-Boot ophub не читает SD на S905L2) |
+| Ядро | 6.18.51-ophub, сборка порта (патч microSD), модули ophub и порта |
 | CPU / ОЗУ | 4 × Cortex-A53 до 1,512 ГГц (с загрузчиком порта v1.2; со старым — 1,2 ГГц), 785 МБ + zram 392 МБ + файл подкачки 1 ГБ |
 | HDMI | Xorg (modesetting + glamor на Mali-450), режим — предпочтительный режим монитора/ТВ по EDID (см. «Экран») |
 | Звук | HDMI и AV, частота точная (биты MPLL ставит наш U-Boot с v1.3; маршрут в микшере) |
@@ -66,101 +100,58 @@ systemd, «пропадал» `/sbin/init`. `write_image.sh` проверяет 
 | Пульт | родной (NEC 0x4040), 30 кнопок, режим мыши (кнопка «мышь») |
 | Индикатор | синий/красный, роли как в Android: окно «Индикатор» в настройках |
 | USB | хост (мышь, клавиатура); режим устройства для отладки — по желанию |
-| microSD | high speed, чтение 20,8 МБ/с, запись 11,2 МБ/с |
+| microSD | high speed 50 МГц, чтение ~20,7 МБ/с (запись зависит от карты) |
 | eMMC | отключена в нашем DTB: на ней Android, Armbian её не видит и не трогает |
 | Рабочий стол | Xfce + LightDM, автовход, русский язык, раскладки us/ru (Alt+Shift) |
 | Программы | Thorium 154 (`gz83/thorium`) + enhanced-h264ify, mpv, `yt-play` |
 | Сон | не поддерживается (ядро не предлагает ни одного состояния сна) |
 
-## Установка вручную (что делает build_image.sh)
+## Установка вручную (на чистый образ ophub)
 
-1. **Образ.** Скачайте `Armbian_*_amlogic_s905l2_bookworm_*_server_*.img.gz` из релизов ophub.
+То же самое, что делает `build_image.sh`.
+
+1. **Образ.** Скачайте `Armbian_*_amlogic_s905l2_bookworm_6.18.51_server_*.img.gz` из релизов ophub.
 2. **Запись на microSD** (от 8 ГБ, лучше 16–32 ГБ хорошей марки). В картридере ПК:
    `sudo port/sdcard/write_image.sh /dev/sdX Armbian_….img.gz`. Скрипт после записи сверяет всё
-   чтением: дешёвые изношенные карты часто «принимают» запись и не сохраняют её (у нас так
-   отказали две карты «NCard»).
-3. **Отключите mainline U-Boot из образа.** Переименуйте на разделе BOOT `u-boot.ext` (например,
-   в `u-boot.ext.disabled`). mainline U-Boot не читает microSD на S905L2 и уходит в загрузку по сети.
-   Без этого файла ядро грузит наш U-Boot, у которого SD работает.
-4. **DTB платы.** Положите `meson-gxl-s905l2-rombica-a2.dtb` в `BOOT/dtb/amlogic/` (или соберите:
-   `make_dtb.sh <meson-gxl-s905l2-x7-5g.dtb из образа> out.dtb`) и в `BOOT/uEnv.txt` укажите
-   `FDT=/dtb/amlogic/meson-gxl-s905l2-rombica-a2.dtb`.
-5. **Активация загрузки с SD** (один раз). Карта в приставке, USB-кабель к ПК, приставка в
-   Android:
+   чтением: дешёвые изношенные карты часто «принимают» запись и не сохраняют её.
+3. **Загрузка.** Чистый образ ophub на S905L2 не загрузится: у mainline U-Boot нет доступа к
+   microSD, а без ядра порта часть карт не инициализируется. Положите на раздел BOOT ядро
+   (`build/armbian/kernel-out/zImage` → `zImage`), DTB платы в `dtb/amlogic/` с нужной строкой `FDT`
+   в `uEnv.txt`, переименуйте `u-boot.ext` (например, в `u-boot.ext.disabled`).
+4. **Активация загрузки с SD** (только со старым загрузчиком v1.0/v1.1, один раз). Карта в
+   приставке, USB-кабель к ПК, приставка в Android:
    ```bash
-   adb reboot update                 # наш U-Boot уходит в USB-режим прошивки
+   adb -s <IP>:5555 reboot update    # наш U-Boot уходит в USB-режим прошивки
    port/tools/bin/update bulkcmd "fatload mmc 0 1020000 aml_autoscript"
    port/tools/bin/update bulkcmd "autoscr 1020000"   # прописывает автозапуск с SD/USB, перезагрузка
    ```
-   Без ПК (`reboot update` без USB-кабеля, наш U-Boot сам выполняет `aml_autoscript` с карты)
-   должно работать по env U-Boot, но не проверялось.
-6. **Первый вход:** `ssh root@<IP>` (пароль `1234`), мастер попросит сменить пароль и создать
-   пользователя. Для входа по ключу: `ssh-copy-id root@<IP>`.
-7. **Звук.**
-   - Частоту звука исправляет загрузчик порта v1.3 (см. «Почему нужны правки»), в системе для
-     этого ничего не нужно. С загрузчиком v1.2 и старше звук идёт на ~16% медленнее.
-   - Включите маршрут в микшере: по умолчанию все выходы отключены (`DISABLED`). Затем сохраните
-     настройки:
-     ```bash
-     amixer -c 0 sset "AIU HDMI CTRL SRC" I2S     # HDMI
-     amixer -c 0 sset "AIU ACODEC SRC" I2S        # аналоговый выход (AV)
-     amixer -c 0 sset "AIU ACODEC OUT EN" on
-     amixer -c 0 sset ACODEC 90% unmute
-     alsactl store
-     ```
-   - Если ползунок громкости в панели «не работает», проверьте громкость PulseAudio:
-     `pactl set-sink-volume @DEFAULT_SINK@ 70%` (у нас после установки она была 0%).
-8. **Подкачка** (без неё система виснет от нехватки памяти, например, с браузером). Копии
-   настроек — в `files/`:
+5. **Пакеты порта** (на приставке, после первого входа):
    ```bash
-   apt install zram-tools
-   cp files/zramswap /etc/default/zramswap && systemctl restart zramswap   # zstd, 50%, prio 100
-   fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile
-   echo "/swapfile none swap sw,pri=10 0 0" >> /etc/fstab && swapon -a
-   cp files/90-zram.conf /etc/sysctl.d/                                     # swappiness 100
+   sudo apt install ./rombica-a2-support_1.5_arm64.deb            # консоль
+   sudo apt install ./rombica-a2-desktop_1.5_arm64.deb            # рабочий стол, после Xfce
    ```
-9. **Рабочий стол** (так настроено у нас):
-   - `apt install --no-install-recommends xserver-xorg xinit xfce4 xfce4-terminal xfce4-xkb-plugin
-     lightdm lightdm-gtk-greeter pulseaudio pavucontrol network-manager-gnome dbus-x11 policykit-1`;
-   - автовход: `/etc/lightdm/lightdm.conf.d/50-autologin.conf` с
-     `autologin-user=<пользователь>`, `autologin-session=xfce`, пользователь в группе `autologin`;
-   - экран: `files/20-meson-display.conf` → `/etc/X11/xorg.conf.d/` (см. «Экран»);
-   - язык и время: `LANG=ru_UA.UTF-8` в `/etc/default/locale`, `timedatectl set-timezone
-     Europe/Kyiv`, раскладки в `/etc/default/keyboard`: `XKBLAYOUT="us,ru"`,
-     `XKBOPTIONS="grp:alt_shift_toggle"`;
-   - композитор xfwm4 выключен (Настройки → Диспетчер окон, доп. → Композитный менеджер): он
-     работает на процессоре и ничего не даёт.
-10. **Wi-Fi** (подробности — в разделе «Почему нужны правки»):
-    - прошивка чипа из Android: `device_info/wifi_40181/fw_bcm40181a2.bin` →
-      `/lib/firmware/brcm/brcmfmac43362-sdio.rombica,smartbox-a2.bin`;
-    - nvram: `brcmfmac43362-sdio.rombica,smartbox-a2.txt` → `/lib/firmware/brcm/`;
-    - исправленный `brcmfmac` (патч `brcmfmac-oob-irq-no-wake.patch`, сборка — `build_modules.sh`)
-      → `/lib/modules/<версия>/updates/brcmfmac/`, затем `depmod -a`;
-    - подключение: `nmcli dev wifi connect "<сеть>" password "<пароль>"`;
-    - `files/90-rombica-wifi.conf` → `/etc/NetworkManager/conf.d/`: NetworkManager не бросает
-      сохранённую сеть после 4 неудачных попыток (по умолчанию бросает), например, когда роутер
-      был выключен дольше приставки;
-    - при подключённом Ethernet: `files/80-multihome.conf` → `/etc/sysctl.d/`.
-11. **Пульт:** `rombica_a2.toml` → `/etc/rc_keymaps/`, в `/etc/rc_maps.cfg` строка
-    `meson-ir * rombica_a2.toml`. **Режим мыши:** `apt install python3-evdev`, `rc-mouse` →
-    `/usr/local/sbin/`, `rc-mouse.service` → `/etc/systemd/system/`, `systemctl enable --now rc-mouse`.
-12. **Индикатор:** драйвер `leds-bicolor-gpio` (`build_modules.sh` →
-    `/lib/modules/<версия>/updates/leds/`, `depmod -a`) и узел `led-bicolor` в нашем DTB;
-    `files/90-rombica-led.rules` → `/etc/udev/rules.d/`; папка `/etc/rombica-led/`
-    (`chown root:users`, `chmod 2775`), в ней `led.conf` (`chmod 664`). Окно «Индикатор»:
-    `apt install python3-gi gir1.2-gtk-3.0`, `rombica-led-settings` → `/usr/local/bin/`,
-    `rombica-led-settings.desktop` → `/usr/share/applications/`.
-13. **YouTube с аппаратным декодированием:** `apt install xclip libnotify-bin`, свежий
-    [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases) → `/usr/local/bin/`, `yt-play` →
-    `/usr/local/bin/`, `yt-play.desktop` → `/usr/share/applications/`, затем
-    `xdg-mime default yt-play.desktop x-scheme-handler/ytplay` (от пользователя) и закладка в
-    браузере (в образе — на панели закладок Thorium через политику), адрес: `javascript:(()=>{document.querySelectorAll('video').forEach(v=>v.pause());location.href='ytplay:'+location.href})()`.
-    mpv: `files/mpv.conf` → `~/.config/mpv/`.
-14. **USB-доступ с ПК** (только для отладки): скрипт `usb-gadget` → `/usr/local/sbin/`,
-    `usb-gadget.service`, подключение NetworkManager `nmcli con add type ethernet ifname usb0
-    con-name usb-gadget ipv4.method shared ipv4.addresses 10.42.0.1/24`,
-    `systemctl enable serial-getty@ttyGS0`. **Служба забирает USB-порт OTG:** мышь или
-    клавиатура в этом порту перестанут работать. Включайте её только на время отладки.
+6. **Звук.** По умолчанию в микшере все выходы отключены. Образ кладёт готовый
+   `files/asound.state` в `/var/lib/alsa/`; вручную:
+   ```bash
+   amixer -c 0 sset "AIU HDMI CTRL SRC" I2S     # HDMI
+   amixer -c 0 sset "AIU ACODEC SRC" I2S        # аналоговый выход (AV)
+   amixer -c 0 sset "AIU ACODEC OUT EN" on
+   amixer -c 0 sset ACODEC 90% unmute
+   alsactl store
+   ```
+   Частоту звука исправляет загрузчик порта v1.3 и новее; с v1.2 и старше звук идёт на ~16%
+   медленнее. Если ползунок громкости в панели «не работает», проверьте громкость PulseAudio:
+   `pactl set-sink-volume @DEFAULT_SINK@ 70%`.
+7. **Подкачка.** zram настраивает служба самого Armbian (`armbian-zram-config`); образ выбирает в
+   `/etc/default/armbian-zram-config` `SWAP_ALGORITHM=zstd` и `SWAP_PRIORITY=100`. Файл подкачки
+   1 ГБ на рабочем столе создаёт служба `rombica-swapfile` из пакета.
+8. **Рабочий стол:** пакеты Xfce — список в `build_image.sh`; раскладки us/ru — `files/keyboard`,
+   панель и обои для новых пользователей — `files/skel/`.
+9. **Wi-Fi:** `nmcli dev wifi connect "<сеть>" password "<пароль>"`.
+10. **USB-доступ с ПК** (только для отладки): `systemctl enable --now usb-gadget`, подключение
+    NetworkManager `nmcli con add type ethernet ifname usb0 con-name usb-gadget ipv4.method shared
+    ipv4.addresses 10.42.0.1/24`, `systemctl enable serial-getty@ttyGS0`. **Служба забирает
+    USB-порт OTG:** мышь или клавиатура в этом порту перестанут работать.
 
 ## Почему нужны правки
 
@@ -195,6 +186,16 @@ systemd, «пропадал» `/sbin/init`. `write_image.sh` проверяет 
   5. **Не ставьте приставку вплотную к роутеру.** При уровне −5…−10 дБм приёмник модуля
      перегружается: роутер снижает скорость до 1 Мбит/с, задержка растёт до секунд, закачки
      встают. Отодвинутая на 1,5–2 м (−36 дБм): ровные 3,2 МБ/с. Так же и в Android.
+- **microSD (S905L2).** Порт карты на этой плате в режиме high speed работает только с фазой
+  тактового сигнала 270°; mainline-драйвер `meson-gx-mmc` всегда ставил 180°. С некоторыми картами
+  это сходило с рук, а карта 4 ГБ не инициализировалась вовсе (`error -84 whilst initialising SD
+  card`, корневой раздел не найден). Исправление — в драйвере
+  (`kernel/0001-mmc-meson-gx-GXLX-SD-high-speed-core-phase-270.patch`): новый compatible
+  `amlogic,meson-gxlx-mmc` с фазой 270° только для SD high speed, в DTB S905L2 он указан перед
+  `amlogic,meson-gx-mmc` (ядро без патча ведёт себя по-прежнему). Проверено 01.01.2027 на той
+  самой карте: high speed 50 МГц, чтение 20,7 МБ/с. Поэтому ядро в образе — сборка порта
+  (`build_kernel.sh`: те же исходники, конфигурация и строка версии, что у ophub, модули ophub
+  подходят).
 - **eMMC отключена.** Armbian eMMC не нужна, поэтому узел `mmc@74000` в нашем DTB выключен: Android
   на ней Armbian не видит и не трогает, а `armbian-install` не сможет его стереть. Зависание Android
   на логотипе после тёплой перезагрузки (`error -110 whilst initialising MMC card`) сначала
@@ -306,9 +307,11 @@ EDID, то есть у монитора — его родное разрешен
 ## Осторожно
 
 - **Не запускайте `armbian-install`.** Он переносит систему на eMMC и сотрёт Android.
-- **`armbian-update`** (обновление ядра) может заменить набор DTB. После обновления проверьте, что
-  `meson-gxl-s905l2-rombica-a2.dtb` и строка `FDT` в `uEnv.txt` на месте. Исправленный `brcmfmac`
-  из `updates/` к новому ядру не подойдёт: его надо пересобрать.
+- **Не запускайте `armbian-update`** (смена ядра от ophub). Он ставит ядро без исправления microSD
+  (часть карт перестанет загружаться), без модулей порта (`brcmfmac` с отдельной линией
+  прерывания, индикатор) и может заменить набор DTB. Обновления порта приходят через `apt`.
+  Если запустили и Armbian не грузится: на ПК скопируйте на раздел BOOT `zImage` из пакета
+  `rombica-a2-support` (или из нового образа) и проверьте строку `FDT` в `uEnv.txt`.
 - **Загрузить Android с вставленной картой:** в меню нажать на пульте **влево**.
 - **Вернуть «только Android»:** достаточно вынуть карту. Сбросить env U-Boot к исходному можно
   из USB-режима: `update bulkcmd "env default -a"`, затем `update bulkcmd "saveenv"`.
@@ -318,18 +321,16 @@ EDID, то есть у монитора — его родное разрешен
 
 ## Не сделано
 
-1. **RustDesk:** задать постоянный пароль (`rustdesk --password …`, пароль выбирает владелец),
+1. **Образы S905X** (Rombica A1, A2 VPM0822) на железе не проверялись.
+2. **Рабочий стол v1.5 на экране** не проверялся: desktop загружался только без монитора и только
+   до мастера первого входа.
+3. **`yt-play`** — обход: mpv 0.35 падает на аппаратном декодере meson-vdec. Правильное исправление —
+   в ffmpeg/mpv и драйвере v4l2.
+4. **USB-отладка** (`usb-gadget`): при загрузке в режиме хоста драйвер `dwc2` пишет ошибку
+   (`Soft Reset timeout`), служба привязывает его заново. В v1.5 с кабелем к ПК не проверялась.
+5. **Android не увидел карту** после перезагрузки из первого запуска Armbian (`error -110`), один
+   раз из пяти перезагрузок; со следующей перезагрузки карта определилась. Похоже на занятую
+   внутренней записью карту, причина не подтверждена.
+6. **RustDesk:** задать постоянный пароль (`rustdesk --password …`, пароль выбирает владелец),
    проверить сеанс и нагрузку. Кодирование программное; экран 1280×720 здесь тоже помогает.
-2. **Долгий стресс-тест карты.** Редкие сбои чтения при распаковке (3 случая) оказались, судя по
-   всему, началом отказа прежней 16-гигабайтной карты: через день она перешла в режим «только
-   чтение». На новой карте 32 ГБ сбоев не было, но многочасовой тест ввода-вывода не проводился.
-3. **Проверка образа v1.3** (08.10.2026 не завершена). Записанный на карту 4 ГБ (MCARD) образ
-   server v1.3 (MD5 сверен чтением) не загрузился: ядро повторяет «error -84 whilst initialising
-   SD card» (ошибка CRC при инициализации карты) и не находит корневой раздел. U-Boot читает с
-   этой карты ядро и initrd, ядро Android Amlogic читает весь образ без ошибок (19,5 МБ/с, то
-   есть в режиме high speed), а Armbian с тем же ядром 6.18.51 работал на карте 16 ГБ (логи
-   UART). DTB v1.3 отличается от v1.2 только узлом индикатора (GPIODV_24, не выводы карты), так
-   что это, скорее всего, особенность карты с драйвером mainline (`meson-gx-mmc` ставит
-   фиксированные фазы такта и для high speed их не подстраивает), а не изменение v1.3 — не
-   проверено. Нужен лог ядра по UART: на каком шаге (идентификация или переход в high speed)
-   карта перестаёт отвечать.
+7. **Долгий стресс-тест карты** не проводился (в самотесте — запись и обратное чтение 256 МБ).

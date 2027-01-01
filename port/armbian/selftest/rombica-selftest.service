@@ -1,0 +1,10 @@
+[Unit]
+Description=Rombica developer self-test (writes /boot/selftest.txt, then reboots)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/rombica-selftest.sh
+
+[Install]
+WantedBy=multi-user.target

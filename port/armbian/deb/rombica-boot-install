@@ -1,0 +1,29 @@
+#!/bin/sh
+# Put the port's files on the Armbian BOOT partition (FAT, so not owned by dpkg): the board DTBs,
+# the Android | Armbian boot menu, the kernel image. Run by the package after installation and every update.
+# The DTB selected in uEnv.txt is kept if it is one of the port's (the user may have chosen
+# another board's); an image build passes the DTB to select.
+# usage: rombica-boot-install [BOOT directory] [dtb name to select]
+set -e
+B=${1:-/boot}
+S=/usr/share/rombica/boot
+[ -f "$B/uEnv.txt" ] || exit 0
+mkdir -p "$B/dtb/amlogic"
+cp "$S"/dtb/*.dtb "$B/dtb/amlogic/"
+cp "$S"/s905_autoscript "$S"/s905_autoscript.cmd "$S"/bootmenu.bmp "$S"/bootmenu_android.bmp \
+    "$S"/bootmenu_armbian.bmp "$B/"
+# mainline U-Boot (u-boot.ext) cannot read the microSD on S905L2; our U-Boot boots the kernel itself
+if [ -f "$B/u-boot.ext" ]; then mv "$B/u-boot.ext" "$B/u-boot.ext.disabled"; fi
+if [ -n "$2" ]; then
+    sed -i "s|^FDT=.*|FDT=/dtb/amlogic/$2|" "$B/uEnv.txt"
+elif ! grep -q '^FDT=/dtb/amlogic/meson-gxl-.*rombica' "$B/uEnv.txt"; then
+    echo "rombica: uEnv.txt selects no DTB of the port, left as it is: $(grep '^FDT=' "$B/uEnv.txt")" >&2
+fi
+# the port's build of ophub's kernel (kernel/*.patch). Only over the same release: after
+# armbian-update to another kernel that one stays
+if [ -f "$B/vmlinuz-6.18.51-ophub" ] && ! cmp -s "$S/zImage" "$B/zImage"; then
+    cp "$S/zImage" "$B/zImage.new" && sync && mv "$B/zImage.new" "$B/zImage"
+fi
+# the display mode is the monitor's or TV's own (EDID); ophub's command line forces 1080p
+sed -i 's/ video=HDMI-A-1:[^ ]*//' "$B/uEnv.txt"
+sync

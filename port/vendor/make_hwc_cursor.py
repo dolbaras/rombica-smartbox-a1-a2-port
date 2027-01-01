@@ -20,7 +20,7 @@ usage: make_hwc_cursor.py <hwcomposer.amlogic.so from the SlimBOX vendor> <out.s
 import hashlib
 import sys
 
-MD5 = '0b71ff58aa396ed5376d4137e9032bfe'       # SlimBOX 9.20 ATV and AOSP
+MD5 = '0b71ff58aa396ed5376d4137e9032bfe'       # SlimBOX 9.22 ATV and AOSP
 OFF = 0x331c8                                   # in updateCursorBuffer(), file offset == address
 OLD = ('e06f' 'd4f88410' '02eb8000' '20f01f00' 'b1eba00f' '05d1'
        '55f8802f' 'a968' '9142' '02d1' '48e0' '55f8802f')
@@ -42,7 +42,7 @@ NEW = ('e06f'       # ldr   r0, [r4, #124]          width
 
 def main():
     d = bytearray(open(sys.argv[1], 'rb').read())
-    assert hashlib.md5(d).hexdigest() == MD5, 'not the SlimBOX 9.20 hwcomposer.amlogic.so'
+    assert hashlib.md5(d).hexdigest() == MD5, 'not the SlimBOX 9.22 hwcomposer.amlogic.so'
     assert d[OFF:OFF + 36] == bytes.fromhex(OLD), 'updateCursorBuffer() not as expected'
     d[OFF:OFF + 36] = bytes.fromhex(NEW)
     open(sys.argv[2], 'wb').write(d)

@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Make the "right click" copy of SlimBOX's /system/lib/libinputflinger.so.
 
-SlimBOX 9.20 maps the right mouse button to AMOTION_EVENT_BUTTON_BACK (8) in
+SlimBOX 9.22 maps the right mouse button to AMOTION_EVENT_BUTTON_BACK (8) in
 CursorButtonAccumulator::getButtonState(), so every app gets KEYCODE_BACK instead of a right
 click (remote desktop clients cannot send one). Upstream Android maps it to
 AMOTION_EVENT_BUTTON_SECONDARY (2). The function is also inlined into CursorInputMapper::sync(),
@@ -17,7 +17,7 @@ usage: make_rclick_lib.py <libinputflinger.so from the SlimBOX system> <out.so>
 import hashlib
 import sys
 
-MD5 = '2467935255efcf8fef2d6cf10936b953'      # SlimBOX 9.20 ATV and AOSP, identical
+MD5 = '2467935255efcf8fef2d6cf10936b953'      # SlimBOX 9.22 ATV and AOSP, identical
 # (offset of the 8-byte context, old, new): it ne; orrne.w rX,rX,#8 -> #2 for "if (mBtnRight)"
 PATCHES = [
     (0x31822, '18bf40f00800002b', '18bf40f00200002b'),   # getButtonState(); then cmp r3,#0
@@ -27,7 +27,7 @@ PATCHES = [
 
 def main():
     d = bytearray(open(sys.argv[1], 'rb').read())
-    assert hashlib.md5(d).hexdigest() == MD5, 'not the SlimBOX 9.20 libinputflinger.so'
+    assert hashlib.md5(d).hexdigest() == MD5, 'not the SlimBOX 9.22 libinputflinger.so'
     for off, old, new in PATCHES:
         assert d[off:off + 8] == bytes.fromhex(old), 'code at 0x%x not as expected' % off
         d[off:off + 8] = bytes.fromhex(new)

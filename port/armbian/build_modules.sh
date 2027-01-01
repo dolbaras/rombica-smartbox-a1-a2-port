@@ -32,6 +32,7 @@ if [ ! -d "$K" ]; then
     git -C "$K" checkout -q FETCH_HEAD
 fi
 [ "$(git -C "$K" rev-parse HEAD)" = 5590f194896d493e8835702eb6c3e88d276d210b ]
+cd "$K"                                   # make passes $PWD to tools that break on a space
 M=(ARCH=arm64 CROSS_COMPILE="$TC" LOCALVERSION= -j"$(nproc)")
 cp "$HERE/kernel/config-$KVER" "$K/.config"
 echo "-ophub" > "$K/localversion-ophub"

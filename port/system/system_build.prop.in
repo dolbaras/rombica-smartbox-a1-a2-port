@@ -2,7 +2,7 @@
 # build.sh fills in @VARIANT@ (ATV or AOSP, from the SlimBOX image), @VERSION@ (port/VERSION) and
 # @SOC@ (S905L2 or S905X, from the board revision of the stock firmware).
 # ro.build.fingerprint is intentionally left untouched (Google certification).
-ro.build.display.id=SlimBOX 9.20 @VARIANT@ - @BOARD@ (@SOC@) port v@VERSION@ by Dolbaras, with Claude
+ro.build.display.id=SlimBOX 9.22 @VARIANT@ - @BOARD@ (@SOC@) port v@VERSION@ by Dolbaras, with Claude
 ro.product.model=SmartBox A2
 ro.product.brand=Rombica
 ro.product.manufacturer=Rombica

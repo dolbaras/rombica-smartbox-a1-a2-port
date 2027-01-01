@@ -3,13 +3,26 @@ Rombica SmartBox A1 and A2 (board S905X_EMCP_V12, 1 GB LPDDR3) - Android 9 port
 
 Images:   rombica_a1_a2_s905x_android9_*  - Rombica A1 and A2 with Amlogic S905X (NOT TESTED)
           rombica_a2_s905l2_android9_*    - Rombica A2 with Amlogic S905L2 (the tested box)
-Base:     SlimBOX 9.20 for S905X, ATV or AOSP (s905x_wifi_ap6212_*_9_20) - Android userspace
+Base:     SlimBOX 9.22 for S905X, ATV or AOSP (s905x_wifi_ap6212_*_9_22) - Android userspace
 Kernel:   own build, Amlogic Android P 4.9.113 (Khadas tree) + Rombica patches
 Authors:  Dolbaras, with Claude (Anthropic)
 Sources, tools and full write-up: project README (port/ directory of the project)
 
 v1.5 (2026-12-31)
 -----------------
+ * Base: SlimBOX 9.22 (was 9.20): SlimBOX's system and apps are updated.
+ * SlimBOX 9.22 adds a second launcher, MsLauncher. After updating from 9.20 the box may ask once
+   which launcher to use: pick the one you had and "Always".
+ * Updates that keep your data. Besides the full image there is an *-ota.zip package: it rewrites
+   only the firmware partitions that differ; apps, settings and files stay. A package is for one
+   SoC and one variant (ATV or AOSP). From v1.3 and v1.4 install it from a PC
+   (port/tools/ota_update.sh); from v1.5 the box has a "Firmware update" screen (Settings ->
+   slimBOXtv project -> "Rombica A1/A2 port") that takes new versions from the GitHub releases.
+   The v1.5 recovery accepts packages signed with the port's key only.
+ * An update does not repeat SlimBOX's first-boot setup: without this a newer SlimBOX applied its
+   settings again and copied its presets over app data.
+ * After an update Android notices that the system changed (with SlimBOX it did not) and checks
+   app permissions and caches again.
  * Rombica A1. The S905X images (rombica_a1_a2_s905x_android9_*) are now for the Rombica A1 too.
    An A1 owner reported that with v1.4 Wi-Fi (SV6051P) and the stock remote did not work; the
    driver and the remote table are added. NOT TESTED ON HARDWARE: the author has neither an A1 nor
@@ -29,7 +42,19 @@ v1.5 (2026-12-31)
  * Your own remote: the table /data/vendor/remote/user.tab (remotecfg format) is loaded after the
    built-in ones and replaces the table with the same custom_code. 76 single tables are in
    /vendor/etc/rombica_port/remotes/. See INSTALL.txt. Not tested on a box.
- * Bootloader, kernel and device tree are the same as in v1.4.
+ * Armbian (server and desktop images for the A2 S905L2 and for the A1/A2 S905X; the ones released
+   before are v1.2):
+   - microSD on S905L2: with some cards Armbian did not boot ("error -84 whilst initialising SD
+     card"). Fixed in the kernel driver; the kernel of the image is now the port's build.
+   - Everything the port adds comes as the Debian packages rombica-a2-support and
+     rombica-a2-desktop from the port's apt repository: from now on updates come through apt and
+     keep your data.
+   - zram is set up by Armbian's service only (a second service used to fail on the first boot).
+   - Rombica A1 and A2 VPM0822: own device trees and the A1 remote. Not tested on hardware.
+   - From v1.3: the display takes the monitor's or TV's own mode, the LED has a kernel driver, the
+     bootloader sets the audio clock, NetworkManager reconnects Wi-Fi (the old workaround services
+     are gone).
+ * Android: bootloader, kernel and device tree are the same as in v1.4.
 
 v1.4 (2026-12-17)
 -----------------

@@ -1,0 +1,91 @@
+#!/sbin/sh
+# Rombica port: system update from an OTA package in the Android recovery. /data is not touched
+# (apps, settings and files stay). Built into the package by ota/make_ota.py; the recovery has
+# checked the package signature before it runs this.
+#
+# args (given by the recovery): <api version> <fd of the recovery's command pipe> <package>
+# For tests on a running box: ROMBICA_DRY=1 checks everything and writes nothing, B= the busybox
+# to use (the recovery's /sbin/busybox).
+FD=$2
+ZIP=$3
+B=${B:-/sbin/busybox}
+T=/tmp/rombica_ota
+[ -d /tmp ] && [ -w /tmp ] || T=/data/local/tmp/rombica_ota
+
+# to the screen, and to stdout for the recovery log (/cache/recovery/last_log)
+say() { echo "rombica: $*"; echo "ui_print $*" >> /proc/self/fd/$FD; echo "ui_print " >> /proc/self/fd/$FD; }
+die() { say "ERROR: $*"; exit 1; }
+get() { $B sed -n "s/^$1 //p" $T/manifest; }
+
+# A package on /data would arrive as "@<block map>"; this recovery's busybox cannot read one (no
+# large file support: its dd cannot seek past 2 GB), so the port puts packages on /cache.
+case $ZIP in @*) die "put the update package on /cache, not on /data" ;; esac
+
+$B rm -rf $T
+$B mkdir -p $T/sys || die "cannot create $T"
+$B unzip -p "$ZIP" rombica-update.txt > $T/manifest && [ -s $T/manifest ] || die "no manifest in the package"
+[ "$(get format)" = 1 ] || die "unknown package format"
+say "Rombica port $(get version) $(get variant) for $(get board)"
+
+# the right box: the chip (the S905L2 and S905X images differ in BL30, DTB and libraries)
+cpu=$($B sed -n 's/^Serial[^0-9a-f]*\([0-9a-f][0-9a-f]\).*/\1/p' /proc/cpuinfo | $B head -n 1)
+[ "$cpu" = "$(get cpu)" ] || die "this package is for $(get board), not for this box (chip id $cpu)"
+# the installed variant: ATV and AOSP keep different data in /data
+if $B mount -t ext4 -o ro /dev/block/system $T/sys 2>/dev/null; then
+    have=$($B sed -n 's/^ro.product.version=slimBOXtv \([A-Za-z]*\) .*/\1/p' $T/sys/system/build.prop)
+    $B umount $T/sys
+    [ -z "$have" ] || [ "$have" = "$(get variant)" ] ||
+        die "installed is the $have variant, this package is $(get variant): an update cannot switch"
+fi
+
+node() { case "$1" in dtb) echo /dev/dtb ;; *) echo /dev/block/$1 ;; esac; }
+# same <node> <bytes> <sha1>: the first <bytes> of the node are the image
+same() {
+    # head cuts the last block; the large partitions are whole MiB and must not go through it (this
+    # busybox's head -c takes a byte at a time: minutes for the system partition)
+    if [ $(($2 % 1048576)) = 0 ]; then cut="$B cat"; else cut="$B head -c $2"; fi
+    [ "$($B dd if=$1 bs=1048576 count=$((($2 + 1048575) / 1048576)) 2>/dev/null |
+         $cut | $B sha1sum | $B cut -c1-40)" = "$3" ]
+}
+
+# nothing is written before every partition is known to exist and to be large enough
+$B sed -n 's/^part //p' $T/manifest > $T/parts
+[ -s $T/parts ] || die "no partitions in the manifest"
+while read name size sha; do
+    dev=$(node $name)
+    [ -e $dev ] || die "no partition $name"
+    [ $name = dtb ] && continue
+    sectors=$($B blockdev --getsz $dev) || die "cannot read the size of $name"
+    [ $((size / 512)) -le $sectors ] || die "$name does not fit into its partition"
+done < $T/parts
+
+# the recovery itself comes last (manifest order): an interrupted update can be started again
+total=$($B grep -c . $T/parts)
+done_n=0
+while read name size sha; do
+    dev=$(node $name)
+    if same $dev $size $sha; then
+        say "$name: unchanged"
+    elif [ "$ROMBICA_DRY" = 1 ]; then
+        say "$name: would be written ($size bytes)"
+    else
+        say "$name: writing"
+        [ $name = dtb ] || $B blockdev --setrw $dev 2>/dev/null
+        if [ $name = dtb ]; then     # the dtb device takes the whole image in one write
+            $B unzip -p "$ZIP" dtb.img > $T/dtb.img || die "cannot unpack dtb"
+            $B dd if=$T/dtb.img of=$dev bs=1048576 2>/dev/null || die "cannot write dtb"
+        else
+            $B unzip -p "$ZIP" $name.img | $B dd of=$dev bs=1048576 2>/dev/null ||
+                die "cannot write $name"
+        fi
+        $B sync
+        echo 3 > /proc/sys/vm/drop_caches 2>/dev/null
+        same $dev $size $sha || die "$name: wrong contents after writing, start the update again"
+    fi
+    done_n=$((done_n + 1))
+    echo "set_progress $((done_n * 100 / total / 100)).$((done_n * 100 / total % 100 / 10))$((done_n * 100 / total % 10))" >> /proc/self/fd/$FD
+done < $T/parts
+
+$B sync
+say "Update installed. Data kept."
+exit 0

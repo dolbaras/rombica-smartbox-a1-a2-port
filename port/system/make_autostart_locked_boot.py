@@ -22,7 +22,7 @@ import sys
 
 from apkpatch import patch_apk, replace_text
 
-APK_MD5 = 'cefe994b52c1f12353fb26fbf394137d'          # SlimBOX 9.20
+APK_MD5 = '26cca3e9919139d288383c829c3eb2f8'          # SlimBOX 9.22
 CLASS = 'tv/autostart/BootReceiver.smali'
 OLD = """.method public onReceive(Landroid/content/Context;Landroid/content/Intent;)V
     .registers 12
@@ -60,7 +60,7 @@ def edit(smali_dir):
 
 def main(src, dst):
     assert hashlib.md5(open(src, 'rb').read()).hexdigest() == APK_MD5, \
-        'not the SlimBOX 9.20 AutostartApp.apk'
+        'not the SlimBOX 9.22 AutostartApp.apk'
     patch_apk(src, dst, edit, dex='classes2.dex')
     print('Autostart app waiting for the user unlock: %s' % dst)
 

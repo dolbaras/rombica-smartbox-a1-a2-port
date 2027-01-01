@@ -2,7 +2,7 @@
 
 **Русский · [English](#english)** · Готовые прошивки / Firmware: [rombica-smartbox-a1-a2-roms](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms)
 
-Порт **Android 9 (SlimBOX 9.20)** на приставки Rombica SmartBox **A1** и **A2** (плата
+Порт **Android 9 (SlimBOX 9.22)** на приставки Rombica SmartBox **A1** и **A2** (плата
 `S905X_EMCP_V12`, LPDDR3 в eMCP). Есть два набора образов:
 
 | Приставка | SoC | Образы | Состояние |
@@ -17,11 +17,12 @@
 компоновщик экрана, systemcontrol, Settings и TvSettings (разделы 3 и 5). Каждую такую правку
 делает скрипт при сборке, сверяя исходный файл и окружение правки.
 
-Авторы: **Dolbaras**, при участии Claude (Anthropic). Версия **v1.5** (31.12.2026).
+Авторы: **Dolbaras**, при участии Claude (Anthropic). Версия **v1.5** (01.01.2027).
 
-Две сборки из одного порта: **ATV** (SlimBOX 9.20 ATV, интерфейс Android TV) и **AOSP**
-(SlimBOX 9.20 AOSP, обычный лаунчер). Загрузчик, ядро, драйверы и правки vendor у них общие.
-Есть и Armbian на microSD с меню выбора системы при включении — [`port/armbian`](port/armbian/README.md).
+Две сборки из одного порта: **ATV** (SlimBOX 9.22 ATV, интерфейс Android TV) и **AOSP**
+(SlimBOX 9.22 AOSP, обычный лаунчер). Загрузчик, ядро, драйверы и правки vendor у них общие.
+Есть и Armbian на microSD с меню выбора системы при включении (server и desktop, обновления через
+`apt`) — [`port/armbian`](port/armbian/README.md).
 
 - Готовые прошивки (Android ATV и AOSP, образы Armbian для microSD, RustDesk) — во вкладке
   Releases репозитория [rombica-smartbox-a1-a2-roms](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases);
@@ -95,6 +96,24 @@ tools/install_firmware.sh rombica_a2_s905l2_android9_atv_v1.5.img
 образы `rombica_a1_a2_s905x_android9_*` — для Rombica **A1** и для A2 старого шасси **VPM0822**
 (S905X, **не проверены на железе**). Ставьте образ своей ревизии (см. раздел 7).
 
+### Обновление без стирания данных (с v1.5)
+
+Кроме полного образа для каждой сборки выпускается пакет `rombica_…_v<версия>-ota.zip`. Recovery
+записывает только отличающиеся разделы прошивки; `data` и заводские ключи не трогаются, загрузчик
+не перезаписывается. Пакет строго для своего чипа и варианта (ATV или AOSP): это проверяется до
+записи, а подпись проверяет сама recovery.
+
+- **С приставки (v1.5 и новее):** Настройки → Проект slimBOXtv → «Порт Rombica A1/A2» →
+  «Обновление прошивки». Новую версию приставка берёт из релизов GitHub.
+  Пакет скачивается в раздел `/cache` (recovery не читает файл больше 2 ГБ с `data`), подпись
+  проверяет recovery.
+- **С ПК (с v1.3/v1.4, где этого экрана нет):**
+  `ADB_SERIAL=<IP приставки>:5555 port/tools/ota_update.sh rombica_…-ota.zip`.
+
+Подписи: recovery v1.4 и раньше принимает пакеты с тестовым ключом AOSP (так их принимает и
+SlimBOX), recovery с v1.5 — только с ключом порта. Поэтому пакет для перехода на v1.5 подписан
+тестовым ключом, а следующие — ключом порта (`port/ota/ota_cert.x509.pem`).
+
 ---
 
 ## 3. Наш загрузчик и стоковый
@@ -154,7 +173,7 @@ tools/install_firmware.sh rombica_a2_s905l2_android9_atv_v1.5.img
 **Armbian и прочие Linux.** U-Boot 64-битный, BL2/BL30/BL31 те же, что и у всех GXL, так что
 загрузку «своих» ядер (в том числе 64-битных) загрузчик не ограничивает. Armbian (ophub, сборка
 S905L2) запускается с microSD через наш U-Boot, Android на eMMC при этом не трогается. Инструкция,
-нужные правки (DTB для HDMI и Wi-Fi, звук) и текущее состояние — [`port/armbian/README.md`](port/armbian/README.md).
+нужные правки (ядро для microSD, DTB для HDMI и Wi-Fi, звук), пакеты обновления и текущее состояние — [`port/armbian/README.md`](port/armbian/README.md).
 
 ---
 
@@ -186,6 +205,23 @@ S905L2) запускается с microSD через наш U-Boot, Android на
 ---
 
 ## 5. Что изменено в Android (разделы vendor и system)
+
+**Обновление прошивки (v1.5).** SlimBOX не меняет `Build.FINGERPRINT` от версии к версии, а по нему
+Android решает, что система обновилась. Без этого после обновления с сохранением данных не
+перепроверяются права системных приложений и кеши. Поправлено там, где принимается решение:
+`services.jar` (`system/make_services_portid.py`) сравнивает fingerprint вместе с версией порта.
+Экран обновления — часть приложения «Индикатор» (привилегированное, права в
+`privapp-permissions-rombica.xml`), сертификат пакетов — `/system/etc/security/otacerts.zip` и
+`/res/keys` recovery.
+
+**«Первый запуск» SlimBOX.** `/vendor/bin/factoryreset.sh` помечает настроенную приставку файлом
+с датой выпуска SlimBOX, поэтому после обновления на новый SlimBOX он настраивал её заново
+(настройки, клавиатура, обои, предустановки) поверх ваших данных. `vendor/make_factoryreset.py`
+считает приставку с меткой прежнего выпуска настроенной.
+
+SlimBOX (9.20 и 9.22) отключает проверку подписей APK: любое приложение можно установить поверх
+другого с тем же именем пакета и получить его данные. Порт это не меняет; ставьте APK только из
+надёжных источников.
 
 Файлы — [`port/vendor/overlay`](port/vendor/overlay), применяет `port/vendor/apply_overlay.sh`;
 новый код в закрытых бинарниках SlimBOX — [`port/vendor/native`](port/vendor/native) (сегмент с
@@ -344,19 +380,19 @@ libssl-dev (для gxlimg), e2fsprogs (`debugfs`, `e2fsck`), `simg2img`/`img2sim
 ядро и модули — `khadas/*`, U-Boot — `libre-computer-project/amlogic-bootloader-uboot-repo-bl33`,
 упаковщик FIP — `repk/gxlimg`, Linaro GCC 6.3 (ядро) и 4.8 aarch64-none-elf (U-Boot), GNU Arm
 Embedded 4.8 2013q4 (код в бинарниках SlimBOX, в `port/toolchains`), smali/baksmali 2.5.2.
-Исходные прошивки в репозиторий не входят: SlimBOX 9.20 для S905X с AP6212
-(`s905x_wifi_ap6212_atv_9_20.zip`, `..._aosp_9_20.zip`) и родная прошивка приставки
+Исходные прошивки в репозиторий не входят: SlimBOX 9.22 для S905X с AP6212
+(`s905x_wifi_ap6212_atv_9_22.zip`, `..._aosp_9_22.zip`) и родная прошивка приставки
 `VPLT-02.A7.AL202304041919` (из неё берутся BL2/BL30 и данные DTB) или, для шасси VPM0822,
 `FW_Smart_Box_A2_221031` (`aml_upgrade_package.img` из zip; `build.sh` сам определяет ревизию
 по её загрузчику, BL2/BL30/DTB берёт у неё).
 
 ```bash
 mkdir -p /tmp/rombica_in && cd /tmp/rombica_in
-unzip ".../slimbox/s905x_wifi_ap6212_atv_9_20.zip" s905x_wifi_ap6212_atv_9_20.img
+unzip ".../slimbox/s905x_wifi_ap6212_atv_9_22.zip" s905x_wifi_ap6212_atv_9_22.img
 7z x ".../stock rom/VPLT-02.A7.AL202304041919.7z"
 cd ".../port"
-./build.sh /tmp/rombica_in/s905x_wifi_ap6212_atv_9_20.img /tmp/rombica_in/VPLT-02.A7.AL202304041919.img \
-           out/rombica_a2_s905l2_android9_atv_v1.5.img        # для AOSP: ..._aosp_9_20.img → ..._aosp_v1.5.img
+./build.sh /tmp/rombica_in/s905x_wifi_ap6212_atv_9_22.img /tmp/rombica_in/VPLT-02.A7.AL202304041919.img \
+           out/rombica_a2_s905l2_android9_atv_v1.5.img        # для AOSP: ..._aosp_9_22.img → ..._aosp_v1.5.img
 ```
 
 `build.sh` по шагам:
@@ -388,6 +424,15 @@ cd ".../port"
    `system/make_autostart_locked_boot.py`; свойства — `vendor/edit_props.py`.
 6. **vendor, system и product:** `vendor/apply_overlay.sh` (заменённые файлы сохраняют права и
    метки), затем упаковка `pack/repack_aml_image.py` (VERIFY пересчитываются).
+
+**Пакеты обновления** (`port/ota/`): `ota/make_ota.py <образ.img> <пакет-ota.zip>` подписывает ключом
+порта, с `--testkey` — тестовым ключом AOSP (для приставок с v1.4 и раньше). Внутри — разделы dtb,
+logo, boot, odm, vendor, product, system, recovery и сценарий `update-binary`, который пишет только
+отличающиеся и проверяет их чтением.
+
+**Ключи не хранятся в репозитории:** `port/keys/ota.key.pem` (подпись пакетов) и `port/keys/apt-gnupg`
+(репозиторий Armbian). Сохраните копию отдельно: без них уже установленные приставки не примут
+обновления. В своём форке создайте свои (`ota/keys.py new`).
 
 RustDesk с аппаратным декодированием собирается отдельно, не входит в образ:
 `port/apps/rustdesk/build_rustdesk.sh` (Flutter, NDK, vcpkg, Rust — см. `port/apps/rustdesk/README.md`).
@@ -468,15 +513,18 @@ port/
   system/                  правки системных приложений SlimBOX с сохранением подписи (apkpatch.py,
                            make_settings_nobt.py, make_tvsettings_vesa.py,
                            make_autostart_locked_boot.py), system_build.prop.in
+  ota/                     пакеты обновления без стирания data: make_ota.py, update-binary, keys.py, сертификат
   apps/                    наши приложения в прошивке («Индикатор» + сведения о порте, оверлей TvSettings,
                            build_apps.sh), keys/ (ключ подписи, локально); доработанные чужие проекты в
                            своих папках: rustdesk/ (патчи, сборка, установка, пробники MediaCodec) —
                            см. apps/README.md
-  armbian/                 Armbian на microSD: build_image.sh, make_dtb.sh, меню загрузки, службы (README);
-                           rustdesk/ — замеры RustDesk и аппаратного декодера на Armbian
+  armbian/                 Armbian на microSD: build_kernel.sh + kernel/ (патчи и конфигурация ядра),
+                           build_deb.sh + deb/ (пакеты порта), build_image.sh, publish_apt.sh,
+                           make_dtb.sh, меню загрузки, службы (README); selftest/ — самопроверка
+                           карты без сети и клавиатуры (инструмент разработчика); rustdesk/ — замеры
   pack/                    распаковка/упаковка образов Amlogic
   sdcard/                  загрузочная microSD для восстановления (запись на ПК)
-  tools/                   install_firmware.sh, flash_parts.sh, flash_delta_adb.py, box_adb.sh (ADB_SERIAL и проверка модели), ram_boot.sh, restore_vplt_bootloader.sh,
+  tools/                   install_firmware.sh, flash_parts.sh, flash_delta_adb.py, box_adb.sh (ADB_SERIAL и проверка модели), ota_update.sh, ram_boot.sh, restore_vplt_bootloader.sh,
                            uart_capture.sh, uart_reboot_android.sh, uart_cycle_armbian_android.sh,
                            check_vesa_tables.py (таблицы VESA ядра и U-Boot против стандарта DMT),
                            codectest/ (тест кодеков и частоты звука), pylib (pyusb, fdt, pyamlboot),
@@ -493,7 +541,7 @@ armbian/                   исходный образ ophub (base/), собра
 build -> ~/build/rombica-smartbox-a2
                            сборочные деревья вне проекта (в путях kbuild/NDK не должно быть пробелов):
                            kernel/ (ядро Android 4.9, модули), uboot/ (src/ — дерево U-Boot с патчами
-                           в виде коммитов), gxlimg/, armbian/ (ядро 6.18.51 для модулей, тулчейн),
+                           в виде коммитов), gxlimg/, armbian/ (ядро 6.18.51, модули, тулчейн),
                            rustdesk/, android-sdk/; всё восстанавливается скриптами
 stock rom/, slimbox/       исходные прошивки
 device_info/               снято с родной прошивки: dmesg, getprop, DTB, прошивка Wi-Fi, пульт
@@ -522,12 +570,16 @@ archive/                   прошлые релизы (releases/v1.0, v1.1, v1.
 - скрипты допустимы только для разовых действий без «владельца»: сборка образов, прошивка,
   инструменты разработчика.
 
-**Обходные решения, которые ещё предстоит заменить** (ревизия 17.12.2026; в v1.4 новых не добавлено):
+**Обходные решения, которые ещё предстоит заменить** (ревизия 01.01.2027; в v1.5 новых не добавлено):
 
 | Где | Сейчас (костыль) | Правильно |
 |---|---|---|
 | Armbian, YouTube | `yt-play`: ffmpeg декодирует, mpv только показывает, потому что mpv падает на meson-vdec | исправить аппаратный путь (ffmpeg/mpv и драйвер v4l2) |
-| Armbian v1.2 (образы в релизе) | `s905l2-mpll-load` (регистр MPLL через `/dev/mem`), `wifi-watchdog` (переподключение Wi-Fi раз в 30 с), `rombica-led` (демон опроса диска) | в исходниках v1.3 заменены: биты MPLL выставляет U-Boot (`gxlx_mpll_load.patch`), NetworkManager с бесконечными попытками автоподключения, драйвер `leds-bicolor-gpio` и правило udev. Образ v1.3 на приставке ещё не проверен, поэтому в выпуске пока v1.2 |
+
+**Заменено в v1.5:** в образах Armbian больше нет служб `s905l2-mpll-load` (биты MPLL выставляет
+U-Boot), `wifi-watchdog` (NetworkManager с бесконечными попытками) и демона `rombica-led` (драйвер
+`leds-bicolor-gpio` и правило udev) — образы v1.5 проверены на приставке; вторая служба zram
+(`zram-tools`) убрана в пользу `armbian-zram-config`.
 
 **Заменено в v1.4:** открытый root-adb по сети (`ro.adb.secure=0` из SlimBOX) → подтверждение
 ключа на экране, `ro.adb.secure=1` в `/system/etc/prop.default` (там это свойство и определено).
@@ -565,15 +617,15 @@ archive/                   прошлые релизы (releases/v1.0, v1.1, v1.
 - **adb:** по сети (порт 5555), `adb root` работает.
 - **Несколько устройств на одном ПК.** Скрипты, которые ходят на приставку по adb
   (`tools/adb_update.sh`, `kernel/test_on_box.sh`, `tools/codectest/run_codectest.sh`,
-  `apps/rustdesk/install_on_box.sh`, `apps/rustdesk/tools/run_probe.sh`), требуют переменную
+  `apps/rustdesk/install_on_box.sh`, `apps/rustdesk/tools/run_probe.sh`, `tools/ota_update.sh`), требуют переменную
   `ADB_SERIAL` (например `ADB_SERIAL=192.168.1.123:5555 tools/adb_update.sh …`; в профиле её не
   экспортируйте) и вызывают только `adb -s`. Перед записью, перезагрузкой или удалением они
-  проверяют, что устройство сообщает `ro.product.model = SmartBox_A2` (`tools/box_adb.sh`);
+  проверяют, что устройство сообщает `ro.product.model = SmartBox A2` (`tools/box_adb.sh`);
   `tools/flash_delta_adb.py` проверяет то же самое. Скрипты прошивки по USB (`install_firmware.sh`,
   `flash_parts.sh`, `ram_boot.sh`, `restore_vplt_bootloader.sh`) останавливаются, если к ПК
   подключено больше одного устройства Amlogic (`lsusb -d 1b8e:`); при одном устройстве это должна
-  быть ваша приставка, остальные Amlogic-устройства отключите. Проверено на подставном `adb` и
-  `lsusb`; на самой приставке эти проверки ещё не прогонялись.
+  быть ваша приставка, остальные Amlogic-устройства отключите. Отказы проверены на подставном `adb` и
+  `lsusb`, проход проверки модели — на приставке.
 - **Проверить новое ядро, не трогая рабочее:** `CMDLINE_APPEND="rootfstype=ext4 skip_initramfs ro
   rootwait androidboot.rombica_kernel=new" kernel/build_kernel.sh … out`, затем
   `ADB_SERIAL=<serial> kernel/test_on_box.sh out`. Ядро пишется в раздел recovery, модули — в отдельный каталог
@@ -693,18 +745,19 @@ archive/                   прошлые релизы (releases/v1.0, v1.1, v1.
 Исходники GPL-компонентов: ядро — `khadas/linux` (коммит в `port/kernel/build_kernel.sh`) плюс
 `port/kernel/patches`; U-Boot — `libre-computer-project/amlogic-bootloader-uboot-repo-bl33`
 (коммит в `port/bootloader/build_uboot.sh`) плюс `port/bootloader/patches`; ядро Armbian —
-`unifreq/linux-6.18.y` v6.18.51 (`port/armbian/build_modules.sh`) и патчи в `port/armbian`;
+`unifreq/linux-6.18.y` v6.18.51 (`port/armbian/build_kernel.sh`) и патчи в `port/armbian`;
 RustDesk (AGPL-3.0) — тег 1.5.5 плюс `port/apps/rustdesk/patches`.
 
 ---
 
 ## English
 
-Sources of the **Android 9 (SlimBOX 9.20)** port to the **Rombica SmartBox A1 and A2** TV boxes (Amlogic
+Sources of the **Android 9 (SlimBOX 9.22)** port to the **Rombica SmartBox A1 and A2** TV boxes (Amlogic
 **S905L2 / GXLX**, chassis VPN0123, the tested box), and **untested** images for the S905X boxes:
 Rombica **A1** and Rombica A2 chassis VPM0822 (board S905X_EMCP_V12, LPDDR3; v1.5 has 19 Wi-Fi
 drivers, remote tables for 23 NEC codes and a user table in `/data/vendor/remote/user.tab`), and of an **Armbian**
-image for microSD with a boot menu. The detailed documentation above is in Russian.
+image for microSD with a boot menu (server and desktop; the port comes as Debian packages and
+updates through `apt`; the kernel is rebuilt with one microSD fix for the S905L2). The detailed documentation above is in Russian.
 
 - **Firmware:** the Releases of [rombica-smartbox-a1-a2-roms](https://github.com/dolbaras/rombica-smartbox-a1-a2-roms/releases).
   Install notes: [`release/INSTALL.txt`](release/INSTALL.txt) (Russian). Changes:
@@ -721,7 +774,7 @@ image for microSD with a boot menu. The detailed documentation above is in Russi
 - **Install from Linux:** `port/tools/install_firmware.sh <image.img>`, the box connected with a
   USB A-A cable and started with the reset button (inside the AV jack) held. It repeats what the
   Amlogic USB Burning Tool does; every partition is checked by the box against its sha1.
-- **Build:** `port/build.sh <SlimBOX 9.20 s905x_wifi_ap6212 image> <stock firmware image> <out.img>`;
+- **Build:** `port/build.sh <SlimBOX 9.22 s905x_wifi_ap6212 image> <stock firmware image> <out.img>`;
   the stock firmware (VPLT-02.A7 or FW_Smart_Box_A2_221031) selects the board revision.
   Sources and toolchains are downloaded at pinned versions; the input firmwares are not part of
   this repository. See section 6 for the steps and the needed packages.

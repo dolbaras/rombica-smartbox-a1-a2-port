@@ -13,4 +13,17 @@
     </string-array>
     <string name="port_info">Rombica A1/A2 port</string>
     <string name="no_changelog">No changelog in /vendor/etc/rombica_port.</string>
+    <string name="update_title">Firmware update</string>
+    <string name="update_installed">Installed: Rombica port %s. Apps, settings and files are kept by an update.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_install">Download and install</string>
+    <string name="update_checking">Checking GitHub…</string>
+    <string name="update_latest">No newer release (latest: %s).</string>
+    <string name="update_no_package">Release %1$s has no update package for this box (%2$s).</string>
+    <string name="update_found">Version %1$s is available (%2$d MB). The box will reboot and install it; do not switch it off.\n\n%3$s</string>
+    <string name="update_downloading">Downloading: %1$d of %2$d MB</string>
+    <string name="update_verifying">Checking the signature…</string>
+    <string name="update_rebooting">Rebooting to install the update…</string>
+    <string name="update_no_space">Not enough free space: %d MB needed.</string>
+    <string name="update_error">Update failed: %s</string>
 </resources>

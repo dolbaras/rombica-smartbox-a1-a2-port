@@ -21,7 +21,7 @@ import sys
 
 from apkpatch import patch_apk, replace_text
 
-APK_MD5 = '668c965f66f6bd5b3c24827c54fd3c6a'          # SlimBOX 9.20
+APK_MD5 = '73d3e4f8b09e3ab2175866f3c9decd3c'          # SlimBOX 9.22
 CLASS = 'com/android/tv/settings/display/outputmode/OutputUiManager.smali'
 OUM = 'Lcom/android/tv/settings/display/outputmode/OutputUiManager;'
 VESA = ['2560x1600p60hz', '2560x1440p60hz', '2560x1080p60hz', '1920x1200p60hz', '1680x1050p60hz',
@@ -80,7 +80,7 @@ def edit(smali_dir):
 
 def main(src, dst):
     assert hashlib.md5(open(src, 'rb').read()).hexdigest() == APK_MD5, \
-        'not the SlimBOX 9.20 TvSettings.apk'
+        'not the SlimBOX 9.22 TvSettings.apk'
     patch_apk(src, dst, edit)
     print('TvSettings with PC monitor resolutions: %s' % dst)
 

@@ -1,5 +1,6 @@
 # Rombica SmartBox A2 remote (cyxtech cs918, NEC customcode 0x4040), from the stock DTB.
-# Scancodes as decoded by the kernel (NEC extended, address 0x4040).
+# Scancodes as decoded by the kernel (NEC extended, address 0x4040). The same file holds the
+# Rombica A1 remote (the two have different addresses).
 [[protocols]]
 name = "rombica_a2"
 protocol = "nec"
@@ -34,3 +35,18 @@ protocol = "nec"
 0x404054 = "KEY_AUDIO"
 0x404057 = "KEY_SCROLLLOCK"
 0x40405b = "KEY_LIST"
+
+# Rombica A1 remote (NEC custom code 0xdf00, as decoded by the kernel: address 0x00df). The key
+# map was reported by an A1 owner; not tested by the port's author. 0x48 is its mouse key.
+0x00df81 = "KEY_POWER"
+0x00df89 = "KEY_VOLUMEDOWN"
+0x00df87 = "KEY_VOLUMEUP"
+0x00df73 = "KEY_HOMEPAGE"
+0x00df83 = "KEY_MENU"
+0x00df38 = "KEY_UP"
+0x00df40 = "KEY_DOWN"
+0x00df37 = "KEY_LEFT"
+0x00df39 = "KEY_RIGHT"
+0x00df13 = "KEY_ENTER"
+0x00df27 = "KEY_BACK"
+0x00df48 = "KEY_PROG1"

@@ -1,10 +1,13 @@
-echo "Rombica SmartBox A2: microSD boot (Armbian), boot menu"
+echo "Rombica SmartBox A1/A2: microSD boot (Armbian), boot menu"
 if fatload mmc 0 ${loadaddr} boot_android; then if test ${ab} = 0; then setenv ab 1; saveenv; exit; else setenv ab 0; saveenv; fi; fi;
 if fatload usb 0 ${loadaddr} boot_android; then if test ${ab} = 0; then setenv ab 1; saveenv; exit; else setenv ab 0; saveenv; fi; fi;
 setenv irkey_value none
 if fatload mmc 0 ${loadaddr} bootmenu.bmp; then osd open; osd clear; bmp display ${loadaddr}; bmp scale; fi;
-if irkey 10000000 0xef104040 0xee114040 0xf20d4040; then echo "remote key ${irkey_value}"; fi;
-if test "${irkey_value}" != "0xee114040"; then echo "boot menu: Android"; if fatload mmc 0 ${loadaddr} bootmenu_android.bmp; then bmp display ${loadaddr}; bmp scale; sleep 1; fi; osd clear; exit; fi;
+if irkey 10000000 0xef104040 0xee114040 0xf20d4040 0xc837df00 0xc639df00 0xec13df00; then echo "remote key ${irkey_value}"; fi;
+setenv choice android
+if test "${irkey_value}" = "0xee114040"; then setenv choice armbian; fi;
+if test "${irkey_value}" = "0xc639df00"; then setenv choice armbian; fi;
+if test "${choice}" = "android"; then echo "boot menu: Android"; if fatload mmc 0 ${loadaddr} bootmenu_android.bmp; then bmp display ${loadaddr}; bmp scale; sleep 1; fi; osd clear; exit; fi;
 echo "boot menu: Armbian"
 if fatload mmc 0 ${loadaddr} bootmenu_armbian.bmp; then bmp display ${loadaddr}; bmp scale; fi;
 setenv kernel_addr_r 0x11000000
